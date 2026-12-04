@@ -4,7 +4,11 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   debug-apk:
@@ -29,3 +33,13 @@ jobs:
           name: guitarbek-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+      - name: Save APK in the repository
+        if: github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p release
+          cp android/app/build/outputs/apk/debug/app-debug.apk release/guitarbek-debug.apk
+          git add --force -- release/guitarbek-debug.apk
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update Guitarbek debug APK'
+            git push origin HEAD:main
+          fi

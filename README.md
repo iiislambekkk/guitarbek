@@ -45,7 +45,7 @@ The workflow installs from the frozen pnpm lockfile, runs linting and tests, che
 
 ## Android
 
-To build a debug APK on GitHub, open **Actions → Build Android APK → Run workflow**. Once the run finishes, download the **guitarbek-debug-apk** artifact and extract `app-debug.apk`.
+To build a debug APK on GitHub, open **Actions → Build Android APK → Run workflow**. Once the run finishes, download the **guitarbek-debug-apk** artifact and extract `app-debug.apk`. Runs on `main` also commit the latest APK to `release/guitarbek-debug.apk` when the branch permits workflow pushes.
 
 Install Android Studio with JDK 21 and Android SDK Platform 35. Configure the SDK through Android Studio or `ANDROID_HOME`. Use an up-to-date Android System WebView on the device. The installed app bundles its web assets and stores progress in native SQLite. A network connection may be needed for the first dependency and build downloads.
 
