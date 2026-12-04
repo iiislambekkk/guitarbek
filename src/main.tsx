@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import {
   Activity,
   ArrowRight,
-  AudioLines,
   Guitar,
   House,
   Settings2,
@@ -19,6 +18,8 @@ import { isToolRoute, Tools } from "./features/tools/Tools";
 import { android, useFullscreen } from "./infrastructure/fullscreen";
 import "./style.css";
 
+const wordmark = new URL("./assets/guitarbek-wordmark.png", import.meta.url).href;
+
 const navigation = [
   ["home", "Home", House],
   ["tuner", "Tuner", AudioWaveform],
@@ -30,6 +31,14 @@ const subscribe = (callback: () => void) => {
   window.addEventListener("hashchange", callback);
   return () => window.removeEventListener("hashchange", callback);
 };
+function Brand({ className }: { className: string }) {
+  return (
+    <a className={`brand ${className}`} href="#/home">
+      <img src={wordmark} alt="Guitarbek" width={620} height={138} />
+    </a>
+  );
+}
+
 function App() {
   const hash = useSyncExternalStore(subscribe, () => location.hash);
   const { data, error, load } = useStore();
@@ -69,12 +78,7 @@ function App() {
         Skip to content
       </a>
       <aside className="navigation">
-        <a className="brand" href="#/home">
-          <span>
-            <AudioLines size={21} />
-          </span>{" "}
-          Guitarbek
-        </a>
+        <Brand className="sidebar-brand" />
         <nav aria-label="Main navigation">
           {navigation.map(([id, label, Icon]) => (
             <a
@@ -89,6 +93,7 @@ function App() {
         </nav>
       </aside>
       <main id="main" tabIndex={-1}>
+        {!Entry && route === "home" && <Brand className="mobile-brand" />}
         {error && (
           <div className="storage-error" role="alert">
             {error}{" "}

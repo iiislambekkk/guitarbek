@@ -131,13 +131,18 @@ main {
 .brand {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 750;
-  letter-spacing: -0.035em;
-  font-size: 1.2rem;
-  padding: 0 8px;
+  background: #101a16;
+  border-radius: 10px;
+  padding: 8px 10px;
 }
-.brand span,
+.brand img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.mobile-brand {
+  display: none;
+}
 .module-icon {
   display: grid;
   place-items: center;
@@ -685,8 +690,13 @@ dd {
     padding: 4px env(safe-area-inset-right) calc(4px + var(--safe-bottom))
       env(safe-area-inset-left);
   }
-  .brand {
+  .sidebar-brand {
     display: none;
+  }
+  .mobile-brand {
+    display: flex;
+    width: 164px;
+    margin: 12px auto 0;
   }
   .navigation nav {
     grid-auto-flow: column;
