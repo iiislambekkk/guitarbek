@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Guitarbek</string>
+    <string name="title_activity_main">Guitarbek</string>
+    <string name="package_name">com.guitarbek.app</string>
+    <string name="custom_url_scheme">com.guitarbek.app</string>
+</resources>

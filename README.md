@@ -1,0 +1,68 @@
+# Guitarbek
+
+Guitarbek is an offline-first guitar training app for the browser and Android. Fretboard Trainer asks you to mark every other occurrence of the red source note. An unsuccessful check reports the total number of errors. Revealing the answer marks correct selections, missing answers, and incorrect selections with distinct symbols.
+
+## Development
+
+Use Node.js 24 and pnpm 12.16.1.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev
+```
+
+```sh
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+pnpm exec playwright install chromium
+pnpm e2e
+```
+
+The Playwright suite serves the production build at `/Guitarbek/` using a static server with no route rewrites. Run `pnpm build` before rerunning browser tests. Use `pnpm format` to format application and test files.
+
+## Project structure
+
+- `src/shared/music.ts` computes standard-tuning pitch classes, valid positions, and symmetric-difference errors.
+- `src/features/fretboard-trainer` owns round state transitions and a reusable SVG fretboard with HTML interaction targets.
+- `src/app/modules.ts` registers training entry screens, metadata, and configuration. A future module can add its entry to the registry and extend the current result schema with its own module discriminator.
+- Zustand coordinates the current UI snapshot. Async repositories store the same revisioned state in Dexie/IndexedDB and native SQLite. Each write atomically commits the round, its attempts, and settings, with revision checks to reject stale writes from another browser tab.
+- `src/features/progress` derives statistics from saved history. Rates use finished rounds as the denominator, average success time uses successful rounds, and training time includes abandoned rounds. Durations measure wall-clock time from start to finish, including interruptions.
+- `android/` contains the Capacitor project and native bridge.
+
+The database saves each accepted interaction. An unfinished round resumes with the same source, selection, and checks. Changes to fret count or open strings abandon the current exercise and generate a new one. Web browsers require a user gesture to enter actual fullscreen, so the web focused preference starts with reduced interface chrome and the fullscreen button enters browser fullscreen.
+
+Settings exports a versioned JSON backup containing history and preferences. Import validates the data and preserves existing round IDs. Applying imported preferences requires explicit confirmation. Active exercises stay on the originating device. Android exports through the share sheet. Browser data belongs to its origin and browser profile, and clearing site data removes it.
+
+## GitHub Pages
+
+1. Push the project to the `main` branch of your GitHub repository.
+2. In **Settings → Pages**, choose **GitHub Actions** as the source.
+3. Run **Verify and deploy** from the Actions tab or push to `main`.
+
+The workflow installs from the frozen pnpm lockfile, runs linting and tests, checks TypeScript, builds the web bundle, and deploys `dist/`. Relative asset URLs and hash routes keep links working under `https://USERNAME.github.io/Guitarbek/#/train`. Use HTTPS in production.
+
+## Android
+
+Install Android Studio with JDK 21 and Android SDK Platform 35. Configure the SDK through Android Studio or `ANDROID_HOME`. Use an up-to-date Android System WebView on the device. The installed app bundles its web assets and stores progress in native SQLite. A network connection may be needed for the first dependency and build downloads.
+
+```sh
+pnpm install --frozen-lockfile
+pnpm android:sync
+pnpm exec cap open android
+```
+
+For a debug APK on Windows PowerShell:
+
+```powershell
+cd android
+.\gradlew.bat assembleDebug
+```
+
+On macOS or Linux, run `./gradlew assembleDebug` from `android/`. The APK is under `android/app/build/outputs/apk/debug/`.
+
+For a signed release, open the project in Android Studio and select **Build → Generate Signed Bundle / APK**. Choose **APK** for sideloading or **Android App Bundle** for distribution. Select the `app` module and `release` variant, then create or select a private keystore kept outside the repository. Store signing credentials securely and increment `versionCode` before shipping an update. Re-run `pnpm android:sync` before building whenever web code or Capacitor plugin dependencies change.
+
+See the [Capacitor Android guide](https://capacitorjs.com/docs/v7/android) and [Android command-line building guide](https://developer.android.com/build/building-cmdline).
+

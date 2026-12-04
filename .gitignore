@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.idea/
+test-results/
+playwright-report/
+*.jks
+*.keystore
+keystore.properties
+.env*
+
