@@ -15,6 +15,8 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: 24
@@ -48,13 +50,16 @@ jobs:
           name: guitarbek-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - name: Save APK in the repository
+      - name: Publish APK to GitHub Releases
         if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          mkdir -p release
-          cp android/app/build/outputs/apk/debug/app-debug.apk release/guitarbek-debug.apk
-          git add --force -- release/guitarbek-debug.apk
-          if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update Guitarbek debug APK'
-            git push origin HEAD:main
-          fi
+          apk="$RUNNER_TEMP/guitarbek-debug.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "$apk"
+          gh release create "android-debug-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$apk" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "Guitarbek Android debug build #$GITHUB_RUN_NUMBER (attempt $GITHUB_RUN_ATTEMPT)" \
+            --notes "Debug APK from workflow run $GITHUB_RUN_ID. Built from commit $GITHUB_SHA." \
+            --latest

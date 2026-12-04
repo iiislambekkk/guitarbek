@@ -7,4 +7,5 @@ playwright-report/
 *.keystore
 keystore.properties
 .env*
+/release/guitarbek-debug.apk
 
