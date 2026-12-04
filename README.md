@@ -39,7 +39,7 @@ Settings exports a versioned JSON backup containing history and preferences. Imp
 
 1. Push the project to the `main` branch of your GitHub repository.
 2. In **Settings → Pages**, choose **GitHub Actions** as the source.
-3. Run **Verify and deploy** from the Actions tab or push to `main`.
+3. In **Actions → Verify and deploy**, choose **Run workflow** and select `main`. Pull requests run verification checks. Deployment starts from a manual run on `main`.
 
 The workflow installs from the frozen pnpm lockfile, runs linting and tests, checks TypeScript, builds the web bundle, and deploys `dist/`. Relative asset URLs and hash routes keep links working under `https://USERNAME.github.io/Guitarbek/#/train`. Use HTTPS in production.
 
