@@ -13,6 +13,10 @@
   --board: #e8e5da;
   --string: #716e63;
   --fret: #aaa597;
+  --simple-fret: #c6cdd1;
+  --simple-string: #707b82;
+  --simple-accent: #365e55;
+  --simple-danger: #984c4c;
   --danger: #ae302c;
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -30,8 +34,12 @@
   --accent-ink: #122e22;
   --soft: #2c4638;
   --board: #32362c;
-  --string: #abae9b;
+  --string: #666e63;
   --fret: #747967;
+  --simple-fret: #424b50;
+  --simple-string: #505955;
+  --simple-accent: #82a294;
+  --simple-danger: #b4807b;
   --danger: #ff827c;
 }
 @media (prefers-color-scheme: dark) {
@@ -46,8 +54,12 @@
     --accent-ink: #122e22;
     --soft: #2c4638;
     --board: #32362c;
-    --string: #abae9b;
+    --string: #666e63;
     --fret: #747967;
+    --simple-fret: #424b50;
+    --simple-string: #505955;
+    --simple-accent: #82a294;
+    --simple-danger: #b4807b;
     --danger: #ff827c;
   }
 }
@@ -351,26 +363,31 @@ main {
 .fret-lines {
   position: absolute;
   z-index: -1;
-  top: var(--number);
+  top: calc(var(--number) + var(--row) / 2);
   width: 100%;
-  height: calc(6 * var(--row));
+  height: calc(5 * var(--row));
   background: var(--board);
-  border-right: 1px solid var(--fret);
+  border-right: 2px solid var(--string);
   overflow: visible;
 }
 .fret-lines line {
   vector-effect: non-scaling-stroke;
 }
-.fret {
-  stroke: var(--fret);
-  stroke-width: 1;
+.board-frame.simple-board {
+  --board: var(--canvas);
+  --fret: var(--simple-fret);
+  --string: var(--simple-string);
+  --accent: var(--simple-accent);
+  --danger: var(--simple-danger);
 }
-.nut {
-  stroke: var(--ink);
-  stroke-width: 4;
+.simple-board .fret-lines {
+  background: transparent;
 }
+.fret,
+.nut,
 .string {
   stroke: var(--string);
+  stroke-width: 2;
 }
 .inlay {
   stroke: var(--fret);
@@ -390,8 +407,8 @@ main {
   outline-offset: -4px;
 }
 .spot span {
-  height: 20px;
-  width: 20px;
+  width: min(26px, 85%);
+  aspect-ratio: 1;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -439,6 +456,30 @@ main {
 }
 .confirm h2 {
   margin-top: 0;
+}
+.victory {
+  text-align: center;
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+}
+.victory h2 {
+  font-size: 1.5rem;
+}
+.victory-mark {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 12px;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--soft);
+  color: var(--accent);
+}
+.victory .action-buttons {
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-top: 18px;
 }
 .fretboard-settings {
   position: fixed;
@@ -678,9 +719,6 @@ dd {
 @media (orientation: landscape) {
   .trainer .board-frame {
     --cell-width: 0px;
-  }
-  .trainer .spot span {
-    max-width: 85%;
   }
 }
 @media (orientation: landscape) and (max-height: 600px) {

@@ -19,13 +19,19 @@ export const configSchema = z.object({
   inlays: z.boolean(),
 });
 export const settingsSchema = configSchema.extend({
+  startupPage: z
+    .enum(["home", "tuner", "progress", "settings", "fretboard"])
+    .default("home"),
   theme: z.enum(["system", "light", "dark"]),
   haptics: z.boolean(),
   focused: z.boolean(),
   reduceMotion: z.boolean(),
+  simpleDesign: z.boolean().default(false),
+  playSelectedNote: z.boolean().default(false),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 export const defaults: Settings = {
+  startupPage: "home",
   frets: 24,
   open: true,
   numbers: true,
@@ -35,6 +41,8 @@ export const defaults: Settings = {
   haptics: true,
   focused: false,
   reduceMotion: false,
+  simpleDesign: false,
+  playSelectedNote: false,
 };
 const attemptSchema = z.object({
   id: z.uuid(),

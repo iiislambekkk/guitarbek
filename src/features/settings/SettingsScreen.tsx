@@ -1,6 +1,7 @@
 import { Download, Upload } from "lucide-react";
 import { useRef, useState } from "react";
 import { configure, useStore } from "../../app/store";
+import { modules } from "../../app/modules";
 import {
   backupSettings,
   exportData,
@@ -62,13 +63,9 @@ export function SettingsScreen() {
       | "reduceMotion";
     label: string;
   }[] = [
-    {
-      key: "focused",
-      label: android
-        ? "Start in immersive fullscreen"
-        : "Start in focused layout",
-    },
-    ...(android ? [{ key: "haptics" as const, label: "Haptic feedback" }] : []),
+    ...(android
+      ? [{ key: "haptics" as const, label: "Haptic feedback" }]
+      : [{ key: "focused" as const, label: "Start in focused layout" }]),
     { key: "reduceMotion", label: "Reduce motion" },
   ];
   return (
@@ -76,6 +73,25 @@ export function SettingsScreen() {
       <h1>Settings</h1>
       <fieldset disabled={busy}>
         <h2>App preferences</h2>
+        <label className="setting-row">
+          Startup page
+          <select
+            value={settings.startupPage}
+            onChange={(e) =>
+              change({ startupPage: e.target.value as Settings["startupPage"] })
+            }
+          >
+            <option value="home">Home</option>
+            <option value="tuner">Tuner</option>
+            <option value="progress">Progress</option>
+            <option value="settings">Settings</option>
+            {modules.map(({ id, title }) => (
+              <option key={id} value={id}>
+                {title}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className="setting-row">
           Theme
           <select

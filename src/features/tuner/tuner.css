@@ -80,7 +80,25 @@
     linear-gradient(90deg, var(--line) 1px, transparent 1px),
     linear-gradient(var(--line) 1px, transparent 1px);
   background-size: 10% 24px;
-  background-position: center;
+  background-position:
+    center,
+    center 0;
+  animation: tuner-grid-rise 1.6s linear infinite;
+}
+@keyframes tuner-grid-rise {
+  to {
+    background-position:
+      center,
+      center -24px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pitch-panel {
+    animation: none;
+  }
+}
+:root[data-motion="reduce"] .pitch-panel {
+  animation: none;
 }
 .pitch-panel::before {
   content: "";
@@ -270,11 +288,82 @@
   margin: auto;
   padding: 12px 16px 20px;
 }
-.tuning-group h3 {
-  margin: 14px 0 6px;
+.tuning-group summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  padding: 12px 6px;
+  min-height: 46px;
+  border-bottom: 1px solid var(--line);
+  font-weight: 650;
+}
+.tuning-group summary::-webkit-details-marker {
+  display: none;
+}
+.tuning-group summary span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
   color: var(--muted);
   font-size: 0.85rem;
+}
+.tuning-group[open] summary svg {
+  rotate: 180deg;
+}
+.tuner-precision {
+  min-width: 0;
+  margin: 0 0 12px;
+  padding: 0 6px;
+  border: 0;
+}
+.tuner-precision legend {
   font-weight: 650;
+}
+.precision-switch {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  gap: 9px;
+  position: relative;
+  cursor: pointer;
+}
+.precision-switch input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+.precision-track {
+  width: 39px;
+  height: 23px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--muted);
+}
+.precision-track::after {
+  content: "";
+  display: block;
+  width: 17px;
+  height: 17px;
+  border-radius: 50%;
+  background: var(--canvas);
+}
+.precision-switch input:checked + .precision-track {
+  background: var(--accent);
+}
+.precision-switch input:checked + .precision-track::after {
+  margin-left: auto;
+  background: var(--accent-ink);
+}
+.precision-switch input:focus-visible + .precision-track {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+.tuner-precision p {
+  font-size: 0.85rem;
+  margin: 0;
 }
 .tuning-option {
   display: flex;
@@ -321,7 +410,8 @@
   display: grid;
   gap: 10px;
 }
-.tuner-editor input {
+.tuner-editor input,
+.tuner-editor select {
   min-width: 0;
   min-height: 44px;
   padding: 8px 12px;
@@ -329,6 +419,18 @@
   border-radius: 8px;
   background: var(--surface);
   color: var(--ink);
+}
+.tuning-note-stepper {
+  display: grid;
+  grid-template-columns: 1fr minmax(54px, auto) 1fr;
+  justify-items: center;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+}
+.tuning-note-stepper output {
+  font-size: clamp(1.6rem, 7vw, 2.4rem);
+  font-weight: 720;
 }
 .tuner-editor p {
   margin: 0;

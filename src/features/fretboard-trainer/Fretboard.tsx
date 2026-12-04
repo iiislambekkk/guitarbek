@@ -74,7 +74,9 @@ export function Fretboard({
       onToggle?.(key);
   }
   return (
-    <div className="board-frame">
+    <div
+      className={`board-frame${settings.simpleDesign ? " simple-board" : ""}`}
+    >
       {settings.labels && (
         <div className="string-labels" aria-hidden="true">
           <span />
@@ -103,7 +105,7 @@ export function Fretboard({
           })}
           <svg
             className="fret-lines"
-            viewBox="0 0 1000 600"
+            viewBox="0 50 1000 500"
             preserveAspectRatio="none"
             aria-hidden="true"
           >
@@ -112,8 +114,8 @@ export function Fretboard({
                 key={i}
                 x1={(1000 * i) / columns}
                 x2={(1000 * i) / columns}
-                y1="0"
-                y2="600"
+                y1="50"
+                y2="550"
                 className={i === (open ? 1 : 0) ? "nut" : "fret"}
               />
             ))}
@@ -125,7 +127,6 @@ export function Fretboard({
                 y1={50 + 100 * i}
                 y2={50 + 100 * i}
                 className="string"
-                style={{ strokeWidth: 0.75 + i * 0.24 }}
               />
             ))}
             {settings.inlays &&
@@ -199,7 +200,9 @@ export function Fretboard({
                   onPointerCancel={() => {
                     gesture.current = null;
                   }}
-                  onPointerUp={(e) => release(e, key)}
+                  onPointerUp={(e) => {
+                    if (!source) release(e, key);
+                  }}
                   onClick={(e) => {
                     if (e.detail === 0 && !locked && !busy && !source)
                       onToggle?.(key);

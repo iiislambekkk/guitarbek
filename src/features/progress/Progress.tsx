@@ -75,7 +75,7 @@ export function Progress() {
           <Activity size={26} />
           <h2>No training history yet</h2>
           <p>Finish a round to see your results here.</p>
-          <a className="primary" href="#/train">
+          <a className="primary" href="#/fretboard">
             Start training
           </a>
         </div>

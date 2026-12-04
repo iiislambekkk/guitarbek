@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { detectPitch } from "./pitch";
 
 type Capture = {
@@ -15,32 +15,24 @@ function release(capture: Capture) {
 
 export function useMicrophone() {
   const capture = useRef<Capture | null>(null);
-  const [status, setStatus] = useState<"off" | "starting" | "listening">("off");
+  const output = useRef<AudioContext | null>(null);
+  const playback = useRef<GainNode | null>(null);
+  const blankUntil = useRef(0);
+  const [status, setStatus] = useState<
+    "off" | "starting" | "blocked" | "listening"
+  >("off");
   const [hz, setHz] = useState<number | null>(null);
   const [error, setError] = useState("");
 
-  function stop() {
+  const stop = useCallback(() => {
     const active = capture.current;
     capture.current = null;
     if (active) release(active);
     setStatus("off");
     setHz(null);
-  }
-
-  useEffect(() => {
-    function hide() {
-      if (document.hidden) stop();
-    }
-    document.addEventListener("visibilitychange", hide);
-    return () => {
-      document.removeEventListener("visibilitychange", hide);
-      const active = capture.current;
-      capture.current = null;
-      if (active) release(active);
-    };
   }, []);
 
-  async function start() {
+  const start = useCallback(async () => {
     if (capture.current) return;
     setError("");
     if (!navigator.mediaDevices?.getUserMedia || !window.AudioContext) {
@@ -52,7 +44,7 @@ export function useMicrophone() {
     let active: Capture | undefined;
     try {
       const context = new AudioContext();
-      const session = { context } as Capture;
+      const session: Capture = { context };
       active = session;
       capture.current = session;
       setStatus("starting");
@@ -67,8 +59,10 @@ export function useMicrophone() {
             },
           })
           .then((stream) => {
-            if (capture.current === session) session.stream = stream;
-            else stream.getTracks().forEach((track) => track.stop());
+            if (capture.current === session) {
+              session.stream = stream;
+              if (context.state !== "running") setStatus("blocked");
+            } else stream.getTracks().forEach((track) => track.stop());
             return stream;
           }),
       ]);
@@ -88,6 +82,10 @@ export function useMicrophone() {
 
       function sample(now: number) {
         session.frame = requestAnimationFrame(sample);
+        if (now < blankUntil.current) {
+          recent.length = 0;
+          return;
+        }
         if (now - last < 65) return;
         last = now;
         analyser.getFloatTimeDomainData(raw);
@@ -132,7 +130,85 @@ export function useMicrophone() {
           : "Could not start the microphone. Check that it is available and try again.",
       );
     }
-  }
+  }, [stop]);
 
-  return { status, hz, error, start, stop };
+  const resume = useCallback(() => {
+    const context = capture.current?.context;
+    if (context && context.state !== "running")
+      void context.resume().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    function visibility() {
+      if (document.hidden) {
+        stop();
+        playback.current?.disconnect();
+        playback.current = null;
+      } else void start();
+    }
+    if (!document.hidden) void start();
+    document.addEventListener("visibilitychange", visibility);
+    document.addEventListener("click", resume);
+    return () => {
+      document.removeEventListener("visibilitychange", visibility);
+      document.removeEventListener("click", resume);
+      const active = capture.current;
+      capture.current = null;
+      if (active) release(active);
+      const speaker = output.current;
+      output.current = null;
+      if (speaker) void speaker.close().catch(() => {});
+      playback.current?.disconnect();
+      playback.current = null;
+    };
+  }, [resume, start, stop]);
+
+  const play = useCallback((tones: number[], duration: number) => {
+    if (!window.AudioContext) return;
+    const context =
+      capture.current?.context ?? (output.current ??= new AudioContext());
+    void context
+      .resume()
+      .then(() => {
+        if (context.state !== "running") return;
+        blankUntil.current = performance.now() + (duration + 0.18) * 1000;
+        playback.current?.disconnect();
+        const bus = context.createGain();
+        bus.connect(context.destination);
+        playback.current = bus;
+        const reference = tones.length === 1;
+        const wave = reference
+          ? context.createPeriodicWave(
+              new Float32Array(5),
+              new Float32Array([0, 1, 0.65, 0.34, 0.18]),
+            )
+          : null;
+        const start = context.currentTime;
+        tones.forEach((hz, index) => {
+          const length = duration / tones.length;
+          const at = start + length * index;
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          oscillator.frequency.value = hz;
+          if (wave) oscillator.setPeriodicWave(wave);
+          gain.gain.setValueAtTime(0, at);
+          gain.gain.linearRampToValueAtTime(reference ? 0.62 : 0.24, at + 0.02);
+          if (reference)
+            gain.gain.exponentialRampToValueAtTime(0.25, at + length * 0.75);
+          gain.gain.exponentialRampToValueAtTime(0.001, at + length);
+          oscillator.connect(gain).connect(bus);
+          oscillator.start(at);
+          oscillator.stop(at + length);
+          if (index === tones.length - 1)
+            oscillator.onended = () => {
+              if (playback.current !== bus) return;
+              bus.disconnect();
+              playback.current = null;
+            };
+        });
+      })
+      .catch(() => {});
+  }, []);
+
+  return { status, hz, error, start, resume, play };
 }

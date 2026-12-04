@@ -7,13 +7,34 @@ import {
   Check,
 } from "lucide-react";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { coordinates } from "../../shared/music";
 import { android, useFullscreen } from "../../infrastructure/fullscreen";
 import { native } from "../../infrastructure/database";
 import { nextRound, play, useStore } from "../../app/store";
 import { Fretboard } from "./Fretboard";
 import { FretboardSettings } from "./FretboardSettings";
 import type { Action } from "./model";
+
+const openStringMidi = [64, 59, 55, 50, 45, 40];
+
+async function soundNote(context: AudioContext, key: number) {
+  if (context.state !== "running") await context.resume();
+  const { string, fret } = coordinates(key);
+  const oscillator = context.createOscillator();
+  const gain = context.createGain();
+  const start = context.currentTime;
+  oscillator.type = "triangle";
+  oscillator.frequency.value =
+    440 * 2 ** ((openStringMidi[string] + fret - 69) / 12);
+  gain.gain.setValueAtTime(0, start);
+  gain.gain.linearRampToValueAtTime(0.14, start + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
+  oscillator.connect(gain).connect(context.destination);
+  oscillator.start(start);
+  oscillator.stop(start + 0.35);
+  oscillator.onended = () => gain.disconnect();
+}
 
 export function Trainer({
   fullscreen,
@@ -22,7 +43,16 @@ export function Trainer({
 }) {
   const { data, busy, update } = useStore();
   const [confirm, setConfirm] = useState(false);
+  const [showVictory, setShowVictory] = useState(false);
   const [feedback, setFeedback] = useState(true);
+  const audio = useRef<AudioContext | null>(null);
+  useEffect(
+    () => () => {
+      void audio.current?.close().catch(() => {});
+      audio.current = null;
+    },
+    [],
+  );
   useEffect(() => {
     if (!android) return;
     void native.trainingLandscape({ enabled: true }).catch(() => {});
@@ -50,6 +80,20 @@ export function Trainer({
   const active = round.status === "active";
   const errors = round.attempts.at(-1)?.errors;
   function dispatch(action: Action) {
+    if (action.type === "check") setShowVictory(true);
+    if (
+      action.type === "toggle" &&
+      data?.settings.playSelectedNote &&
+      !round?.selected.includes(action.key) &&
+      window.AudioContext
+    ) {
+      try {
+        audio.current ??= new AudioContext();
+        void soundNote(audio.current, action.key).catch(() => {});
+      } catch {
+        // Audio availability does not affect note selection.
+      }
+    }
     setFeedback(action.type === "check");
     if (android && data?.settings.haptics && action.type === "toggle")
       void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
@@ -147,6 +191,39 @@ export function Trainer({
           )}
         </div>
       </footer>
+      {showVictory && round.status === "completed" && (
+        <dialog
+          ref={(dialog) => {
+            if (dialog && !dialog.open) dialog.showModal();
+          }}
+          className="confirm victory"
+          aria-labelledby="victory-title"
+          onClose={() => setShowVictory(false)}
+        >
+          <div className="victory-mark" aria-hidden="true">
+            <Check size={30} strokeWidth={2.5} />
+          </div>
+          <h2 id="victory-title">Round complete!</h2>
+          <p>You found every matching position. Play again?</p>
+          <div className="action-buttons">
+            <a className="secondary" href="#/home">
+              Exit trainer
+            </a>
+            <button
+              className="primary"
+              autoFocus
+              disabled={busy}
+              onClick={() => {
+                setShowVictory(false);
+                setFeedback(true);
+                void update(nextRound);
+              }}
+            >
+              Play again <ArrowRight size={18} />
+            </button>
+          </div>
+        </dialog>
+      )}
       {confirm && (
         <dialog
           ref={(dialog) => {

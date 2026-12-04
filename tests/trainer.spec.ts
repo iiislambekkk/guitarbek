@@ -3,7 +3,7 @@ import { solution } from "../src/shared/music";
 test("play, restore, complete, surrender and inspect stored progress", async ({
   page,
 }) => {
-  await page.goto("/Guitarbek/#/train");
+  await page.goto("/Guitarbek/#/fretboard");
   await page.getByRole("button", { name: "Start round" }).click();
   const source = page.locator(".source");
   const key = Number(await source.getAttribute("data-position"));
@@ -47,7 +47,7 @@ test("phone portrait and landscape stay usable at 24 frets", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/Guitarbek/#/train");
+  await page.goto("/Guitarbek/#/fretboard");
   const settings = page.getByRole("button", {
     name: "Training settings",
     exact: true,
@@ -101,7 +101,7 @@ test("phone portrait and landscape stay usable at 24 frets", async ({
   await page.keyboard.press("Escape");
   await expect(drawer).toBeHidden();
   await expect(settings).toBeFocused();
-  await expect(page).toHaveURL(/#\/train$/);
+  await expect(page).toHaveURL(/#\/fretboard$/);
   await expect(page.locator(".source")).toHaveAttribute(
     "data-position",
     source!,
@@ -139,7 +139,7 @@ test("phone portrait and landscape stay usable at 24 frets", async ({
 test("web fullscreen follows the browser fullscreen state", async ({
   page,
 }) => {
-  await page.goto("/Guitarbek/#/train");
+  await page.goto("/Guitarbek/#/fretboard");
   await page.getByRole("button", { name: "Start round" }).click();
   await page.getByRole("button", { name: "Enter fullscreen" }).click();
   await expect(

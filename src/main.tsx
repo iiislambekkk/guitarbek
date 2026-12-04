@@ -1,4 +1,4 @@
-import { useEffect, useSyncExternalStore } from "react";
+import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
@@ -7,7 +7,6 @@ import {
   Guitar,
   House,
   Settings2,
-  Target,
   AudioWaveform,
 } from "lucide-react";
 import { useStore } from "./app/store";
@@ -15,12 +14,11 @@ import { modules } from "./app/modules";
 import { Progress } from "./features/progress/Progress";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
 import { Tuner } from "./features/tuner/Tuner";
-import { useFullscreen } from "./infrastructure/fullscreen";
+import { android, useFullscreen } from "./infrastructure/fullscreen";
 import "./style.css";
 
 const navigation = [
   ["home", "Home", House],
-  ["train", "Train", Target],
   ["tuner", "Tuner", AudioWaveform],
   ["progress", "Progress", Activity],
   ["settings", "Settings", Settings2],
@@ -31,24 +29,30 @@ const subscribe = (callback: () => void) => {
 };
 function App() {
   const hash = useSyncExternalStore(subscribe, () => location.hash);
-  const [section, moduleId] = hash.slice(2).split("/");
-  const route = navigation.some(([id]) => id === section) ? section : "home";
   const { data, error, load } = useStore();
-  const training = route === "train" && Boolean(data?.current);
-  const fullscreen = useFullscreen(training, data?.settings.focused ?? false);
+  const startupPage = data?.settings.startupPage;
+  const [section] = hash ? hash.slice(2).split("/") : [startupPage];
+  const Entry = modules.find((module) => module.id === section)?.entry;
+  const route = navigation.some(([id]) => id === section) ? section : "home";
+  const training = Boolean(Entry && data?.current);
+  const fullscreen = useFullscreen(training);
   useEffect(() => {
     void load();
   }, [load]);
+  useLayoutEffect(() => {
+    if (!startupPage || location.hash) return;
+    history.replaceState(history.state, "", `#/${startupPage}`);
+    window.dispatchEvent(new HashChangeEvent("hashchange"));
+  }, [startupPage]);
   useEffect(() => {
     document.documentElement.dataset.theme = data?.settings.theme ?? "system";
     document.documentElement.dataset.motion = data?.settings.reduceMotion
       ? "reduce"
       : "system";
   }, [data?.settings.theme, data?.settings.reduceMotion]);
-  const Entry = (modules.find((m) => m.id === moduleId) ?? modules[0]).entry;
   return (
     <div
-      className={`shell ${training ? "playing" : ""} ${training && (fullscreen.focused || data?.settings.focused) ? "focused" : ""}`}
+      className={`shell ${training ? "playing" : ""} ${training && (fullscreen.focused || (!android && data?.settings.focused)) ? "focused" : ""}`}
     >
       <a
         className="skip"
@@ -72,7 +76,7 @@ function App() {
             <a
               key={id}
               href={`#/${id}`}
-              aria-current={route === id ? "page" : undefined}
+              aria-current={!Entry && route === id ? "page" : undefined}
             >
               <Icon size={20} />
               <span>{label}</span>
@@ -95,7 +99,7 @@ function App() {
           </p>
         )}
         {data &&
-          (route === "train" ? (
+          (Entry ? (
             <Entry fullscreen={fullscreen} />
           ) : route === "tuner" ? (
             <Tuner />
@@ -111,7 +115,7 @@ function App() {
                 {modules.map((module) => (
                   <a
                     className="module"
-                    href={`#/train/${module.id}`}
+                    href={`#/${module.id}`}
                     key={module.id}
                   >
                     <span className="module-icon">

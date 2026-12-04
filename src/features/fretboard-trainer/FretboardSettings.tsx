@@ -6,6 +6,8 @@ import { android } from "../../infrastructure/fullscreen";
 import type { Settings } from "./model";
 
 const toggles = [
+  ["simpleDesign", "Simple fretboard design"],
+  ["playSelectedNote", "Play note when selected"],
   ["numbers", "Fret numbers"],
   ["labels", "String names"],
   ["inlays", "Fretboard inlays"],

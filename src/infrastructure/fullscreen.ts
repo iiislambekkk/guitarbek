@@ -11,7 +11,7 @@ type SafariDocument = Document & {
 type SafariElement = HTMLElement & {
   webkitRequestFullscreen?: () => Promise<void> | void;
 };
-export function useFullscreen(training: boolean, defaultFocused: boolean) {
+export function useFullscreen(training: boolean) {
   const [focused, setFocused] = useState(false);
   const [notice, setNotice] = useState("");
   useEffect(() => {
@@ -37,22 +37,28 @@ export function useFullscreen(training: boolean, defaultFocused: boolean) {
       }
       return;
     }
-    if (training && defaultFocused) {
-      void native
-        .immersive({ enabled: true })
-        .then(() => setFocused(true))
-        .catch(() => setNotice("Fullscreen is unavailable."));
-    }
+    if (!training) return;
+    let active = true;
+    setNotice("");
+    void native
+      .immersive({ enabled: true })
+      .then(() => {
+        if (active) setFocused(true);
+      })
+      .catch(() => {
+        if (active) setNotice("Fullscreen is unavailable.");
+      });
     return () => {
+      active = false;
       void native.immersive({ enabled: false }).catch(() => {});
       setFocused(false);
     };
-  }, [training, defaultFocused]);
+  }, [training]);
   useEffect(() => {
     if (!android) return;
     const listener = App.addListener("backButton", () => {
       const settings = document.querySelector<HTMLDialogElement>(
-        "#fretboard-settings[open], #tuning-picker[open]",
+        "#fretboard-settings[open], #tuning-picker[open], .victory[open]",
       );
       if (settings) {
         settings.close();
