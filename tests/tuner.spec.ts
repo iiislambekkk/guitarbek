@@ -122,14 +122,18 @@ test("custom tunings can be created, reloaded, edited and deleted", async ({
     height: 844,
   });
   await expect(picker.locator(".tuning-choice")).toHaveCount(33);
-  await expect(picker.getByRole("button", { name: "Standard E" })).toBeHidden();
-  await picker.getByText("Standard & drop", { exact: false }).click();
   await expect(
-    picker.getByRole("button", { name: "Standard E" }),
+    picker.getByRole("button", { name: "Standard E", exact: true }),
+  ).toBeHidden();
+  await picker.locator("summary").filter({ hasText: /^Standard/ }).click();
+  await expect(
+    picker.getByRole("button", { name: "Standard E", exact: true }),
   ).toBeVisible();
   await picker.getByRole("searchbox").fill("7-string Drop A");
   await expect(picker.locator(".tuning-choice")).toHaveCount(1);
-  await picker.getByRole("button", { name: "7-string Drop A" }).click();
+  await picker
+    .getByRole("button", { name: "7-string Drop A", exact: true })
+    .click();
   await expect(picker).toHaveCount(0);
   await expect(trigger).toBeFocused();
   const strings = page.getByRole("group", { name: "Target string" });
@@ -150,6 +154,7 @@ test("custom tunings can be created, reloaded, edited and deleted", async ({
     strings.getByRole("button", { name: "String 4, B1" }),
   ).toBeVisible();
   await page.reload();
+  await expect(trigger).toHaveAccessibleName("Select tuning, My bass");
   await trigger.click();
   await picker.getByText("My tunings", { exact: false }).click();
   await picker.getByRole("button", { name: "Edit My bass" }).click();
@@ -194,5 +199,55 @@ test.describe("mobile tuner", () => {
     await expect(
       page.getByRole("button", { name: "Start microphone" }),
     ).toHaveCount(0);
+    const nav = page.getByRole("navigation", { name: "Main navigation" });
+    const tabs = await nav.getByRole("link").evaluateAll((links) =>
+      links.map((link) => {
+        const { x, y, width } = link.getBoundingClientRect();
+        return { x, y, width };
+      }),
+    );
+    expect(tabs).toHaveLength(5);
+    expect(tabs.map(({ width }) => width)).toEqual([78, 78, 78, 78, 78]);
+    expect(tabs.every(({ y }) => y === tabs[0].y)).toBe(true);
+    await expect(nav.getByRole("link", { name: "Tuner" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await page.setViewportSize({ width: 844, height: 390 });
+    const landscape = await page.locator(".navigation").boundingBox();
+    expect(landscape!.width).toBe(844);
+    expect(landscape!.y + landscape!.height).toBe(390);
   });
+});
+
+test("favorites and selected tuning survive reload, with Chromatic outside groups", async ({
+  page,
+}) => {
+  await page.goto("/Guitarbek/#/tuner");
+  const trigger = page.getByRole("button", { name: /^Select tuning,/ });
+  await trigger.click();
+  const picker = page.getByRole("dialog");
+  await expect(
+    picker.getByRole("button", { name: "Chromatic", exact: true }),
+  ).toBeVisible();
+  await picker.locator("summary").filter({ hasText: /^Drop/ }).click();
+  await picker
+    .getByRole("button", { name: "Favorite Drop D", exact: true })
+    .click();
+  const favorites = picker.getByRole("region", { name: "Favorites" });
+  await favorites.getByRole("button", { name: "Drop D", exact: true }).click();
+  await expect(picker).toBeHidden();
+  await page.reload();
+  await expect(trigger).toHaveAccessibleName("Select tuning, Drop D");
+  await trigger.click();
+  await expect(
+    favorites.getByRole("button", { name: "Drop D", exact: true }),
+  ).toBeVisible();
+  await favorites
+    .getByRole("button", { name: "Favorite Drop D", exact: true })
+    .click();
+  await expect(favorites).toBeHidden();
+  await picker.getByRole("button", { name: "Chromatic", exact: true }).click();
+  await page.reload();
+  await expect(trigger).toHaveAccessibleName("Select tuning, Chromatic");
 });

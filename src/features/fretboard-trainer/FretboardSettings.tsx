@@ -110,6 +110,23 @@ export function FretboardSettings() {
           </button>
         </header>
         <fieldset disabled={busy}>
+          {android && (
+            <label className="setting-row">
+              Screen orientation
+              <select
+                value={settings.trainerOrientation}
+                onChange={(e) =>
+                  change({
+                    trainerOrientation:
+                      e.target.value === "portrait" ? "portrait" : "landscape",
+                  })
+                }
+              >
+                <option value="landscape">Landscape</option>
+                <option value="portrait">Portrait</option>
+              </select>
+            </label>
+          )}
           <label className="setting-row">
             Fret count
             <select

@@ -1,4 +1,10 @@
 export type Tuning = { id: string; name: string; notes: number[] };
+export type TunerPreferences = {
+  selected: string;
+  favorites: string[];
+  custom: Tuning[];
+};
+export const chromatic = "chromatic";
 
 const pitchNames = [
   "C",
@@ -62,7 +68,7 @@ function preset(id: string, name: string, notes: string): Tuning {
 
 export const presetGroups = [
   {
-    name: "Standard & drop",
+    name: "Standard",
     tunings: [
       preset("standard", "Standard E", "E2 A2 D3 G3 B3 E4"),
       preset("eb", "E♭ standard", "Eb2 Ab2 Db3 Gb3 Bb3 Eb4"),
@@ -70,6 +76,11 @@ export const presetGroups = [
       preset("db", "C♯ standard", "C#2 F#2 B2 E3 G#3 C#4"),
       preset("c", "C standard", "C2 F2 Bb2 Eb3 G3 C4"),
       preset("b", "B standard", "B1 E2 A2 D3 F#3 B3"),
+    ],
+  },
+  {
+    name: "Drop",
+    tunings: [
       preset("drop-d", "Drop D", "D2 A2 D3 G3 B3 E4"),
       preset("drop-db", "Drop C♯", "Db2 Ab2 Db3 Gb3 Bb3 Eb4"),
       preset("drop-c", "Drop C", "C2 G2 C3 F3 A3 D4"),

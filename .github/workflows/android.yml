@@ -31,9 +31,22 @@ jobs:
       - name: Assemble debug APK
         working-directory: android
         shell: bash
+        env:
+          GUITARBEK_KEYSTORE_BASE64: ${{ secrets.GUITARBEK_KEYSTORE_BASE64 }}
+          GUITARBEK_KEYSTORE_PASSWORD: ${{ secrets.GUITARBEK_KEYSTORE_PASSWORD }}
         run: |
+          if [[ -z "$GUITARBEK_KEYSTORE_BASE64" || -z "$GUITARBEK_KEYSTORE_PASSWORD" ]]; then
+            echo "::error::Set GUITARBEK_KEYSTORE_BASE64 and GUITARBEK_KEYSTORE_PASSWORD in repository Actions secrets."
+            exit 1
+          fi
+          umask 077
           log=$(mktemp)
-          trap 'rm -f "$log"' EXIT
+          GUITARBEK_KEYSTORE_PATH=$(mktemp "$RUNNER_TEMP/guitarbek.XXXXXX.p12")
+          export GUITARBEK_KEYSTORE_PATH
+          trap 'rm -f "$log" "$GUITARBEK_KEYSTORE_PATH"' EXIT
+          printf '%s' "$GUITARBEK_KEYSTORE_BASE64" | base64 --decode > "$GUITARBEK_KEYSTORE_PATH"
+          unset GUITARBEK_KEYSTORE_BASE64
+          export GUITARBEK_VERSION_CODE=$((GITHUB_RUN_NUMBER + 1))
           for attempt in 1 2 3; do
             if bash ./gradlew --no-daemon assembleDebug 2>&1 | tee "$log"; then
               exit 0

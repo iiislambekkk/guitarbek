@@ -371,6 +371,23 @@
   gap: 6px;
   border-bottom: 1px solid var(--line);
 }
+.tuning-favorites {
+  margin-bottom: 8px;
+}
+.tuning-favorites .tuning-option:last-child {
+  border-bottom: 0;
+}
+.tuning-favorites h3 {
+  margin: 12px 6px 4px;
+  font-size: 0.9rem;
+  font-weight: 650;
+}
+.tuning-favorite[aria-pressed="true"] {
+  color: var(--accent);
+}
+.tuning-favorite[aria-pressed="true"] svg {
+  fill: currentColor;
+}
 .tuning-choice {
   flex: 1;
   min-width: 0;

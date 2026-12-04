@@ -90,6 +90,7 @@ export function Fretboard({
       <div className="board-scroll" ref={scroll} aria-label="Guitar fretboard">
         <div
           className="board"
+          data-open={open || undefined}
           style={{
             gridTemplateColumns: `repeat(${columns}, minmax(0,1fr))`,
             minWidth: `calc(${columns} * var(--cell-width))`,

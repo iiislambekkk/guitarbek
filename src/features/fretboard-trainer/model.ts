@@ -28,9 +28,11 @@ export const settingsSchema = configSchema.extend({
   reduceMotion: z.boolean(),
   simpleDesign: z.boolean().default(false),
   playSelectedNote: z.boolean().default(false),
+  trainerOrientation: z.enum(["landscape", "portrait"]).default("landscape"),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 export const defaults: Settings = {
+  trainerOrientation: "landscape",
   startupPage: "home",
   frets: 24,
   open: true,

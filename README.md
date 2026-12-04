@@ -45,6 +45,21 @@ The workflow installs from the frozen pnpm lockfile, runs linting and tests, che
 
 ## Android
 
+### Signing APKs published by GitHub Actions
+
+Create a PKCS12 signing key once using JDK 21. In PowerShell:
+
+```powershell
+keytool -genkeypair -storetype PKCS12 -keystore "$env:USERPROFILE/guitarbek-signing.p12" -alias guitarbek -keyalg RSA -keysize 2048 -validity 10000
+Set-Clipboard -Value ([Convert]::ToBase64String([IO.File]::ReadAllBytes("$env:USERPROFILE/guitarbek-signing.p12")))
+```
+
+In **Settings → Secrets and variables → Actions**, add `GUITARBEK_KEYSTORE_BASE64` with the clipboard value and `GUITARBEK_KEYSTORE_PASSWORD` with the password chosen in `keytool`. Clear the clipboard after pasting and back up the keystore and password securely. Use the same keystore on every build. The workflow sets Android's version code to its run number plus one. A rerun of the same workflow run keeps its version code.
+
+When switching from a previous APK signed with a different key, export training history and preferences before uninstalling it. Install the first APK signed with the persistent key, then import the backup. Subsequent APKs signed with that key can update the app in place.
+
+### Building the APK
+
 To build a debug APK on GitHub, open **Actions → Build Android APK → Run workflow**. Once the run finishes, download the **guitarbek-debug-apk** artifact and extract `app-debug.apk`. Successful runs on `main` also publish `guitarbek-debug.apk` as an asset on a new GitHub release. The URL ending in `/releases/latest/download/guitarbek-debug.apk` serves the latest published APK.
 
 Install Android Studio with JDK 21 and Android SDK Platform 35. Configure the SDK through Android Studio or `ANDROID_HOME`. Use an up-to-date Android System WebView on the device. The installed app bundles its web assets and stores progress in native SQLite. A network connection may be needed for the first dependency and build downloads.

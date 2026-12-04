@@ -58,10 +58,14 @@ export function useFullscreen(training: boolean) {
     if (!android) return;
     const listener = App.addListener("backButton", () => {
       const settings = document.querySelector<HTMLDialogElement>(
-        "#fretboard-settings[open], #tuning-picker[open], .victory[open]",
+        "#fretboard-settings[open], #tuning-picker[open], .victory[open], .metro-dialog[open]",
       );
       if (settings) {
         settings.close();
+        return;
+      }
+      if (location.hash.startsWith("#/tools/")) {
+        location.hash = "/tools";
         return;
       }
       if (focused) {

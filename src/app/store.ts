@@ -6,6 +6,7 @@ import {
   type Settings,
 } from "../features/fretboard-trainer/model";
 import { repository, type Snapshot } from "../infrastructure/database";
+import type { MetronomeData } from "../features/tools/metronome-model";
 
 type State = {
   data: Snapshot | null;
@@ -46,6 +47,41 @@ export const useStore = create<State>((set, get) => ({
     }
   },
 }));
+
+let pendingMetronome: MetronomeData | undefined;
+let activeMetronome: MetronomeData | undefined;
+let savingMetronome = false;
+
+export function saveMetronome(data: MetronomeData) {
+  pendingMetronome = data;
+  flushMetronome();
+}
+
+function flushMetronome() {
+  const store = useStore.getState();
+  if (savingMetronome || store.busy || !store.data || !pendingMetronome) return;
+  const metronome = pendingMetronome;
+  pendingMetronome = undefined;
+  activeMetronome = metronome;
+  savingMetronome = true;
+  void store
+    .update((snapshot) => ({ ...snapshot, metronome }))
+    .finally(() => {
+      savingMetronome = false;
+      activeMetronome = undefined;
+      flushMetronome();
+    });
+}
+
+useStore.subscribe((state, previous) => {
+  if (previous.busy && !state.busy) flushMetronome();
+});
+
+export function readMetronome() {
+  return (
+    pendingMetronome ?? activeMetronome ?? useStore.getState().data?.metronome
+  );
+}
 export const nextRound = (s: Snapshot): Snapshot => ({
   ...s,
   current: start(s.settings),

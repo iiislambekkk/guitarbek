@@ -6,21 +6,23 @@ import {
   Pencil,
   Plus,
   Search,
+  Star,
   X,
 } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
-  customTuningsKey,
+  chromatic,
   noteName,
   presetGroups,
   presetTunings,
   type Tuning,
+  type TunerPreferences,
 } from "./tunings";
 import { StringLayout } from "./StringLayout";
 import type { Precision } from "./Tuner";
 
-export const chromatic = "chromatic";
 const standard = presetTunings[0];
+const chromaticTuning = { id: chromatic, name: "Chromatic", notes: [] };
 type Draft = { id?: string; name: string; notes: number[]; active: number };
 
 function searchKey(text: string) {
@@ -30,20 +32,22 @@ function searchKey(text: string) {
 export function TuningPicker({
   current,
   custom,
+  favorites,
+  busy,
   precision,
   onPrecision,
   preview,
-  onCustom,
-  onSelect,
+  onSave,
   onClose,
 }: {
   current?: Tuning;
   custom: Tuning[];
+  favorites: string[];
+  busy: boolean;
   precision: Precision;
   onPrecision: (precision: Precision) => void;
   preview: (note: number) => void;
-  onCustom: (tunings: Tuning[]) => void;
-  onSelect: (id: string) => void;
+  onSave: (changes: Partial<TunerPreferences>) => Promise<boolean>;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement | null>(null);
@@ -54,27 +58,41 @@ export function TuningPicker({
     dialog.current?.showModal();
   }, []);
   const selected = current?.id ?? chromatic;
-  const groups = [
-    { name: "My tunings", tunings: custom },
-    {
-      name: "Chromatic",
-      tunings: [{ id: chromatic, name: "Chromatic", notes: [] }],
-    },
-    ...presetGroups,
-  ]
+  const byId = new Map(
+    [...presetTunings, ...custom].map((item) => [item.id, item]),
+  );
+  const matches = (item: Tuning, group = "") =>
+    searchKey(
+      `${item.name} ${group} ${item.notes.map(noteName).join(" ")}`,
+    ).includes(searchKey(query));
+  const pinned = favorites.flatMap((id) => {
+    const item = byId.get(id);
+    const group =
+      presetGroups.find(({ tunings }) =>
+        tunings.some((tuning) => tuning.id === id),
+      )?.name ?? "My tunings";
+    return item && matches(item, group) ? [item] : [];
+  });
+  const showChromatic = matches(chromaticTuning);
+  const groups = [{ name: "My tunings", tunings: custom }, ...presetGroups]
     .map(({ name, tunings }) => ({
       name,
-      tunings: tunings.filter((item) =>
-        searchKey(
-          `${item.name} ${name} ${item.notes.map(noteName).join(" ")}`,
-        ).includes(searchKey(query)),
+      tunings: tunings.filter(
+        (item) => !favorites.includes(item.id) && matches(item, name),
       ),
     }))
     .filter(({ tunings }) => tunings.length);
 
-  function choose(id: string) {
-    onSelect(id);
-    dialog.current?.close();
+  async function persist(changes: Partial<TunerPreferences>) {
+    setMessage("");
+    if (await onSave(changes)) return true;
+    setMessage("Could not save tuner settings.");
+    return false;
+  }
+
+  async function choose(id: string) {
+    if (id === selected || (await persist({ selected: id })))
+      dialog.current?.close();
   }
 
   function edit(item?: Tuning) {
@@ -114,18 +132,7 @@ export function TuningPicker({
     preview(note);
   }
 
-  function persist(next: Tuning[]) {
-    try {
-      localStorage.setItem(customTuningsKey, JSON.stringify(next));
-      onCustom(next);
-      return true;
-    } catch {
-      setMessage("Could not save custom tunings on this device.");
-      return false;
-    }
-  }
-
-  function save(event: FormEvent<HTMLFormElement>) {
+  async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft) return;
     const name = draft.name.trim();
@@ -141,7 +148,62 @@ export function TuningPicker({
     const next = draft.id
       ? custom.map((item) => (item.id === draft.id ? entry : item))
       : [...custom, entry];
-    if (persist(next)) choose(entry.id);
+    if (await persist({ custom: next, selected: entry.id }))
+      dialog.current?.close();
+  }
+
+  function option(item: Tuning) {
+    const favorite = favorites.includes(item.id);
+    return (
+      <div className="tuning-option" key={item.id}>
+        <button
+          className="tuning-choice"
+          aria-label={item.name}
+          aria-pressed={selected === item.id}
+          disabled={busy}
+          onClick={() => void choose(item.id)}
+        >
+          <span>
+            <strong>{item.name}</strong>
+            <span className="tuning-notes" aria-hidden="true">
+              {item.notes.map((note, index) => (
+                <span key={index}>{noteName(note)}</span>
+              ))}
+            </span>
+          </span>
+          {selected === item.id && <Check size={22} />}
+        </button>
+        {item.id !== chromatic && (
+          <button
+            type="button"
+            className="icon-button tuning-favorite"
+            aria-label={`Favorite ${item.name}`}
+            aria-pressed={favorite}
+            disabled={busy}
+            onClick={() =>
+              void persist({
+                favorites: favorite
+                  ? favorites.filter((id) => id !== item.id)
+                  : [...favorites, item.id],
+              })
+            }
+          >
+            <Star size={18} />
+          </button>
+        )}
+        {item.id.startsWith("custom-") && (
+          <button
+            type="button"
+            className="icon-button"
+            aria-label={`Edit ${item.name}`}
+            disabled={busy}
+            onClick={() => edit(item)}
+          >
+            <Pencil size={17} />
+          </button>
+        )}
+      </div>
+    );
   }
 
   return (
@@ -281,7 +343,9 @@ export function TuningPicker({
               </p>
             )}
             <div className="tuner-custom-actions">
-              <button className="primary">Save tuning</button>
+              <button className="primary" disabled={busy}>
+                Save tuning
+              </button>
               <button
                 type="button"
                 className="secondary"
@@ -296,10 +360,17 @@ export function TuningPicker({
                 <button
                   type="button"
                   className="quiet error-text"
-                  onClick={() => {
-                    if (!persist(custom.filter(({ id }) => id !== draft.id)))
+                  disabled={busy}
+                  onClick={async () => {
+                    if (
+                      !(await persist({
+                        custom: custom.filter(({ id }) => id !== draft.id),
+                        favorites: favorites.filter((id) => id !== draft.id),
+                        selected:
+                          draft.id === selected ? standard.id : selected,
+                      }))
+                    )
                       return;
-                    if (draft.id === selected) onSelect(standard.id);
                     setDraft(null);
                     setMessage("");
                     setQuery("");
@@ -310,53 +381,39 @@ export function TuningPicker({
               )}
             </div>
           </form>
-        ) : groups.length ? (
-          groups.map(({ name, tunings }) => (
-            <details
-              key={`${name}-${Boolean(query.trim())}`}
-              className="tuning-group"
-              open={query.trim() ? true : undefined}
-            >
-              <summary>
-                {name}
-                <span>
-                  {tunings.length} <ChevronDown size={16} />
-                </span>
-              </summary>
-              {tunings.map((item) => (
-                <div className="tuning-option" key={item.id}>
-                  <button
-                    className="tuning-choice"
-                    aria-label={item.name}
-                    aria-pressed={selected === item.id}
-                    onClick={() => choose(item.id)}
-                  >
-                    <span>
-                      <strong>{item.name}</strong>
-                      <span className="tuning-notes" aria-hidden="true">
-                        {item.notes.map((note, index) => (
-                          <span key={index}>{noteName(note)}</span>
-                        ))}
-                      </span>
-                    </span>
-                    {selected === item.id && <Check size={22} />}
-                  </button>
-                  {item.id.startsWith("custom-") && (
-                    <button
-                      type="button"
-                      className="icon-button"
-                      aria-label={`Edit ${item.name}`}
-                      onClick={() => edit(item)}
-                    >
-                      <Pencil size={17} />
-                    </button>
-                  )}
-                </div>
-              ))}
-            </details>
-          ))
         ) : (
-          <p role="status">No tunings found.</p>
+          <>
+            {message && (
+              <p className="error-text" role="alert">
+                {message}
+              </p>
+            )}
+            {pinned.length > 0 && (
+              <section className="tuning-favorites" aria-label="Favorites">
+                <h3>Favorites</h3>
+                {pinned.map(option)}
+              </section>
+            )}
+            {showChromatic && option(chromaticTuning)}
+            {groups.map(({ name, tunings }) => (
+              <details
+                key={`${name}-${Boolean(query.trim())}`}
+                className="tuning-group"
+                open={query.trim() ? true : undefined}
+              >
+                <summary>
+                  {name}
+                  <span>
+                    {tunings.length} <ChevronDown size={16} />
+                  </span>
+                </summary>
+                {tunings.map(option)}
+              </details>
+            ))}
+            {!showChromatic && !pinned.length && !groups.length && (
+              <p role="status">No tunings found.</p>
+            )}
+          </>
         )}
       </div>
     </dialog>

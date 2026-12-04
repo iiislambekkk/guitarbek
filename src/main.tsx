@@ -8,18 +8,21 @@ import {
   House,
   Settings2,
   AudioWaveform,
+  Wrench,
 } from "lucide-react";
 import { useStore } from "./app/store";
 import { modules } from "./app/modules";
 import { Progress } from "./features/progress/Progress";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
 import { Tuner } from "./features/tuner/Tuner";
+import { isToolRoute, Tools } from "./features/tools/Tools";
 import { android, useFullscreen } from "./infrastructure/fullscreen";
 import "./style.css";
 
 const navigation = [
   ["home", "Home", House],
   ["tuner", "Tuner", AudioWaveform],
+  ["tools", "Tools", Wrench],
   ["progress", "Progress", Activity],
   ["settings", "Settings", Settings2],
 ] as const;
@@ -31,11 +34,12 @@ function App() {
   const hash = useSyncExternalStore(subscribe, () => location.hash);
   const { data, error, load } = useStore();
   const startupPage = data?.settings.startupPage;
-  const [section] = hash ? hash.slice(2).split("/") : [startupPage];
+  const [section, tool] = hash ? hash.slice(2).split("/") : [startupPage];
   const Entry = modules.find((module) => module.id === section)?.entry;
   const route = navigation.some(([id]) => id === section) ? section : "home";
   const training = Boolean(Entry && data?.current);
-  const fullscreen = useFullscreen(training);
+  const toolOpen = route === "tools" && isToolRoute(tool);
+  const fullscreen = useFullscreen(training || toolOpen);
   useEffect(() => {
     void load();
   }, [load]);
@@ -52,7 +56,7 @@ function App() {
   }, [data?.settings.theme, data?.settings.reduceMotion]);
   return (
     <div
-      className={`shell ${training ? "playing" : ""} ${training && (fullscreen.focused || (!android && data?.settings.focused)) ? "focused" : ""}`}
+      className={`shell ${toolOpen ? "tool-open" : ""} ${training ? "playing" : ""} ${training && (fullscreen.focused || (!android && data?.settings.focused)) ? "focused" : ""}`}
     >
       <a
         className="skip"
@@ -103,6 +107,8 @@ function App() {
             <Entry fullscreen={fullscreen} />
           ) : route === "tuner" ? (
             <Tuner />
+          ) : route === "tools" ? (
+            <Tools id={tool} fullscreen={fullscreen} />
           ) : route === "settings" ? (
             <SettingsScreen />
           ) : route === "progress" ? (

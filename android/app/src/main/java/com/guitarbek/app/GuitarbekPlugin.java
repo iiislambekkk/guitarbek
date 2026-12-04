@@ -88,11 +88,15 @@ public class GuitarbekPlugin extends Plugin {
     }
 
     @PluginMethod
-    public void trainingLandscape(PluginCall call) {
+    public void trainingOrientation(PluginCall call) {
+        String orientation = call.getString("orientation", "system");
+        int requested = switch (orientation) {
+            case "portrait" -> ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+            case "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+            default -> ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        };
         getActivity().runOnUiThread(() -> {
-            getActivity().setRequestedOrientation(call.getBoolean("enabled", false)
-                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+            getActivity().setRequestedOrientation(requested);
             call.resolve();
         });
     }

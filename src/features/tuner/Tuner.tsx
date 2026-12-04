@@ -1,12 +1,15 @@
 import { ChevronDown, Mic } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { android } from "../../infrastructure/fullscreen";
+import { useStore } from "../../app/store";
 import {
+  chromatic,
   frequency,
   midiNote,
   noteName,
   presetTunings,
   readCustomTunings,
+  type TunerPreferences,
 } from "./tunings";
 import { TuningPicker } from "./TuningPicker";
 import { StringLayout } from "./StringLayout";
@@ -28,13 +31,21 @@ export function Tuner() {
     }
   });
   const confirmed = useRef<number | null>(null);
-  const [custom, setCustom] = useState(readCustomTunings);
-  const [selected, setSelected] = useState(presetTunings[0].id);
+  const { data, busy, update } = useStore();
+  const [legacyCustom] = useState(readCustomTunings);
+  const preferences = data?.tuner ?? {
+    selected: presetTunings[0].id,
+    favorites: [],
+    custom: legacyCustom,
+  };
+  const { selected, favorites, custom } = preferences;
   const [string, setString] = useState<number | null>(null);
   const [picker, setPicker] = useState(false);
-  const tuning = [...presetTunings, ...custom].find(
-    ({ id }) => id === selected,
-  );
+  const tuning =
+    selected === chromatic
+      ? undefined
+      : ([...presetTunings, ...custom].find(({ id }) => id === selected) ??
+        presetTunings[0]);
   const notes = tuning?.notes ?? [];
   const pitch = mic.hz === null ? null : midiNote(mic.hz);
   const detectedString =
@@ -53,7 +64,7 @@ export function Tuner() {
       ? pitch === null
         ? null
         : Math.round(pitch)
-      : notes[activeString];
+      : (notes[activeString] ?? null);
   const cents =
     pitch === null || target === null ? null : (pitch - target) * 100;
   const step = precision === "simple" ? 10 : 1;
@@ -88,6 +99,14 @@ export function Tuner() {
     } catch {
       // The selected precision still applies for the current visit.
     }
+  }
+
+  async function savePreferences(changes: Partial<TunerPreferences>) {
+    const next = { ...preferences, ...changes };
+    await update((snapshot) => ({ ...snapshot, tuner: next }));
+    if (useStore.getState().data?.tuner !== next) return false;
+    if (next.selected !== selected || changes.custom) setString(null);
+    return true;
   }
 
   return (
@@ -202,14 +221,12 @@ export function Tuner() {
         <TuningPicker
           current={tuning}
           custom={custom}
+          favorites={favorites}
+          busy={busy}
           precision={precision}
           onPrecision={changePrecision}
           preview={(note) => play([frequency(note)], 0.5)}
-          onCustom={setCustom}
-          onSelect={(id) => {
-            setSelected(id);
-            setString(null);
-          }}
+          onSave={savePreferences}
           onClose={() => setPicker(false)}
         />
       )}

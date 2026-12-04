@@ -57,14 +57,11 @@ export function SettingsScreen() {
     }
   }
   const options: {
-    key:
-      | "focused"
-      | "haptics"
-      | "reduceMotion";
+    key: "focused" | "reduceMotion";
     label: string;
   }[] = [
     ...(android
-      ? [{ key: "haptics" as const, label: "Haptic feedback" }]
+      ? []
       : [{ key: "focused" as const, label: "Start in focused layout" }]),
     { key: "reduceMotion", label: "Reduce motion" },
   ];

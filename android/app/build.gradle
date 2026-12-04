@@ -1,5 +1,8 @@
 apply plugin: 'com.android.application'
 
+def ciKeystore = System.getenv('GUITARBEK_KEYSTORE_PATH')
+def ciVersionCode = System.getenv('GUITARBEK_VERSION_CODE')
+
 android {
     namespace "com.guitarbek.app"
     compileSdk rootProject.ext.compileSdkVersion
@@ -7,7 +10,7 @@ android {
         applicationId "com.guitarbek.app"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
+        versionCode (ciVersionCode ? ciVersionCode.toInteger() : 1)
         versionName "1.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -16,7 +19,21 @@ android {
             ignoreAssetsPattern '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        if (ciKeystore) {
+            ciDebug {
+                storeFile file(ciKeystore)
+                storeType 'PKCS12'
+                storePassword System.getenv('GUITARBEK_KEYSTORE_PASSWORD')
+                keyAlias 'guitarbek'
+                keyPassword System.getenv('GUITARBEK_KEYSTORE_PASSWORD')
+            }
+        }
+    }
     buildTypes {
+        debug {
+            if (ciKeystore) signingConfig signingConfigs.ciDebug
+        }
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'

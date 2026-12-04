@@ -1,6 +1,8 @@
 import Dexie, { type Table } from "dexie";
 import { Capacitor, registerPlugin } from "@capacitor/core";
 import { z } from "zod";
+import type { TunerPreferences } from "../features/tuner/tunings";
+import type { MetronomeData } from "../features/tools/metronome-model";
 import {
   defaults,
   roundSchema,
@@ -14,6 +16,8 @@ export interface Snapshot {
   settings: Settings;
   current: Round | null;
   history: Round[];
+  tuner?: TunerPreferences;
+  metronome?: MetronomeData;
 }
 export interface Repository {
   load(): Promise<Snapshot>;
@@ -46,7 +50,10 @@ export class IndexedRepository implements Repository {
     this.state = this.db.table("state");
   }
   async load() {
-    return (await this.state.get("app"))?.value ?? initial();
+    const snapshot = (await this.state.get("app"))?.value;
+    return snapshot
+      ? { ...snapshot, settings: { ...defaults, ...snapshot.settings } }
+      : initial();
   }
   async save(snapshot: Snapshot, previous: number) {
     await this.db.transaction("rw", this.state, async () => {
@@ -67,7 +74,9 @@ interface NativeBridge {
   }): Promise<void>;
   shareBackup(input: { json: string }): Promise<void>;
   immersive(input: { enabled: boolean }): Promise<void>;
-  trainingLandscape(input: { enabled: boolean }): Promise<void>;
+  trainingOrientation(input: {
+    orientation: "landscape" | "portrait" | "system";
+  }): Promise<void>;
 }
 export const native = registerPlugin<NativeBridge>("Guitarbek");
 class SQLiteRepository implements Repository {

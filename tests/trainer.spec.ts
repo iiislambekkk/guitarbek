@@ -29,7 +29,8 @@ test("play, restore, complete, surrender and inspect stored progress", async ({
   }
   await page.getByRole("button", { name: "Check", exact: true }).click();
   await expect(page.getByRole("status")).toHaveText("Round complete");
-  await page.getByRole("button", { name: "Next" }).click();
+  await page.getByRole("dialog", { name: "Round complete!" })
+    .getByRole("button", { name: "Play again" }).click();
   await page.getByRole("button", { name: "Give up" }).click();
   await page.getByRole("button", { name: "Reveal", exact: true }).click();
   await expect(page.locator(".missing").first()).toBeVisible();

@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Check,
 } from "lucide-react";
-import { Haptics, ImpactStyle } from "@capacitor/haptics";
 import { useEffect, useRef, useState } from "react";
 import { coordinates } from "../../shared/music";
 import { android, useFullscreen } from "../../infrastructure/fullscreen";
@@ -53,11 +52,17 @@ export function Trainer({
     },
     [],
   );
+  const orientation = data?.settings.trainerOrientation;
+  useEffect(() => {
+    if (android && orientation)
+      void native.trainingOrientation({ orientation }).catch(() => {});
+  }, [orientation]);
   useEffect(() => {
     if (!android) return;
-    void native.trainingLandscape({ enabled: true }).catch(() => {});
     return () => {
-      void native.trainingLandscape({ enabled: false }).catch(() => {});
+      void native
+        .trainingOrientation({ orientation: "system" })
+        .catch(() => {});
     };
   }, []);
   if (!data) return null;
@@ -95,8 +100,6 @@ export function Trainer({
       }
     }
     setFeedback(action.type === "check");
-    if (android && data?.settings.haptics && action.type === "toggle")
-      void Haptics.impact({ style: ImpactStyle.Light }).catch(() => {});
     void update((s) => play(s, action));
   }
   return (
