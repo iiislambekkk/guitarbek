@@ -2,16 +2,17 @@ import {
   Expand,
   Minimize,
   RotateCcw,
-  Settings2,
   X,
   ArrowRight,
   Check,
 } from "lucide-react";
 import { Haptics, ImpactStyle } from "@capacitor/haptics";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { android, useFullscreen } from "../../infrastructure/fullscreen";
+import { native } from "../../infrastructure/database";
 import { nextRound, play, useStore } from "../../app/store";
 import { Fretboard } from "./Fretboard";
+import { FretboardSettings } from "./FretboardSettings";
 import type { Action } from "./model";
 
 export function Trainer({
@@ -22,6 +23,13 @@ export function Trainer({
   const { data, busy, update } = useStore();
   const [confirm, setConfirm] = useState(false);
   const [feedback, setFeedback] = useState(true);
+  useEffect(() => {
+    if (!android) return;
+    void native.trainingLandscape({ enabled: true }).catch(() => {});
+    return () => {
+      void native.trainingLandscape({ enabled: false }).catch(() => {});
+    };
+  }, []);
   if (!data) return null;
   const round = data.current;
   if (!round)
@@ -29,6 +37,7 @@ export function Trainer({
       <section className="empty">
         <h1>Fretboard trainer</h1>
         <p>Find every position that matches the red note.</p>
+        <FretboardSettings />
         <button
           className="primary"
           disabled={busy}
@@ -58,13 +67,7 @@ export function Trainer({
         </a>
         <span className="trainer-title">Fretboard trainer</span>
         <div className="trainer-tools">
-          <a
-            href="#/settings"
-            className="icon-button"
-            aria-label="Training settings"
-          >
-            <Settings2 size={20} />
-          </a>
+          <FretboardSettings />
           <button
             className="icon-button"
             aria-label={

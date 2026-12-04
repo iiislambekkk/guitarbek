@@ -8,17 +8,20 @@ import {
   House,
   Settings2,
   Target,
+  AudioWaveform,
 } from "lucide-react";
 import { useStore } from "./app/store";
 import { modules } from "./app/modules";
 import { Progress } from "./features/progress/Progress";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
+import { Tuner } from "./features/tuner/Tuner";
 import { useFullscreen } from "./infrastructure/fullscreen";
 import "./style.css";
 
 const navigation = [
   ["home", "Home", House],
   ["train", "Train", Target],
+  ["tuner", "Tuner", AudioWaveform],
   ["progress", "Progress", Activity],
   ["settings", "Settings", Settings2],
 ] as const;
@@ -94,6 +97,8 @@ function App() {
         {data &&
           (route === "train" ? (
             <Entry fullscreen={fullscreen} />
+          ) : route === "tuner" ? (
+            <Tuner />
           ) : route === "settings" ? (
             <SettingsScreen />
           ) : route === "progress" ? (

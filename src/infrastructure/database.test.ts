@@ -44,7 +44,7 @@ it("fills new preferences when upgrading an existing v1 database", async () => {
   expect((await migrated.load()).settings).toMatchObject({
     theme: "dark",
     reduceMotion: false,
-    frets: 12,
+    frets: 24,
   });
   await migrated.db.delete();
 });

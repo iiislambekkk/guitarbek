@@ -1,0 +1,141 @@
+import { Settings2, X } from "lucide-react";
+import { useRef } from "react";
+import type { PointerEvent } from "react";
+import { useStore } from "../../app/store";
+import { android } from "../../infrastructure/fullscreen";
+import type { Settings } from "./model";
+
+const toggles = [
+  ["numbers", "Fret numbers"],
+  ["labels", "String names"],
+  ["inlays", "Fretboard inlays"],
+  ["open", "Include open strings"],
+] as const;
+
+export function FretboardSettings() {
+  const { data, busy, update } = useStore();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const startY = useRef<number | null>(null);
+  const backdropPressed = useRef(false);
+  if (!data) return null;
+  const { settings, current } = data;
+  const pending =
+    current &&
+    (current.config.frets !== settings.frets ||
+      current.config.open !== settings.open);
+  const change = (values: Partial<Settings>) =>
+    void update((s) => ({ ...s, settings: { ...s.settings, ...values } }));
+  function outside(event: { clientX: number; clientY: number }) {
+    const bounds = dialog.current?.getBoundingClientRect();
+    return Boolean(
+      bounds &&
+        (event.clientX < bounds.left ||
+          event.clientX >= bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY >= bounds.bottom),
+    );
+  }
+  function endSwipe(event: PointerEvent<HTMLElement>, cancelled = false) {
+    const start = startY.current;
+    startY.current = null;
+    dialog.current?.style.removeProperty("translate");
+    if (!cancelled && start !== null && event.clientY - start >= 64)
+      dialog.current?.close();
+  }
+  return (
+    <>
+      <button
+        type="button"
+        className="icon-button"
+        aria-label="Training settings"
+        aria-haspopup="dialog"
+        onClick={() => dialog.current?.showModal()}
+      >
+        <Settings2 size={20} />
+      </button>
+      <dialog
+        id="fretboard-settings"
+        className={`fretboard-settings ${android ? "settings-drawer" : ""}`}
+        aria-labelledby="fretboard-settings-title"
+        ref={dialog}
+        onPointerDown={(event) => {
+          backdropPressed.current =
+            event.target === event.currentTarget && outside(event);
+        }}
+        onClick={(event) => {
+          if (
+            backdropPressed.current &&
+            event.target === event.currentTarget &&
+            outside(event)
+          )
+            event.currentTarget.close();
+          backdropPressed.current = false;
+        }}
+      >
+        <header
+          onPointerDown={(event) => {
+            if (
+              !event.isPrimary ||
+              event.button !== 0 ||
+              (event.target as Element).closest("button") ||
+              getComputedStyle(event.currentTarget).touchAction !== "none"
+            )
+              return;
+            startY.current = event.clientY;
+            event.currentTarget.setPointerCapture(event.pointerId);
+          }}
+          onPointerMove={(event) => {
+            if (
+              !event.currentTarget.hasPointerCapture(event.pointerId) ||
+              startY.current === null
+            )
+              return;
+            const offset = Math.max(0, event.clientY - startY.current);
+            dialog.current?.style.setProperty("translate", `0 ${offset}px`);
+          }}
+          onPointerUp={(event) => endSwipe(event)}
+          onLostPointerCapture={(event) => endSwipe(event, true)}
+        >
+          <span className="drawer-grip" aria-hidden="true" />
+          <h2 id="fretboard-settings-title">Fretboard settings</h2>
+          <button
+            type="button"
+            className="icon-button"
+            aria-label="Close training settings"
+            onClick={() => dialog.current?.close()}
+          >
+            <X size={20} />
+          </button>
+        </header>
+        <fieldset disabled={busy}>
+          <label className="setting-row">
+            Fret count
+            <select
+              value={settings.frets}
+              onChange={(e) =>
+                change({ frets: Number(e.target.value) as Settings["frets"] })
+              }
+            >
+              {[12, 15, 19, 22, 24].map((n) => (
+                <option key={n}>{n}</option>
+              ))}
+            </select>
+          </label>
+          {toggles.map(([key, label]) => (
+            <label className="setting-row" key={key}>
+              {label}
+              <input
+                type="checkbox"
+                checked={settings[key]}
+                onChange={(e) => change({ [key]: e.target.checked })}
+              />
+            </label>
+          ))}
+        </fieldset>
+        {pending && (
+          <p role="status">Fret count and open strings apply next round.</p>
+        )}
+      </dialog>
+    </>
+  );
+}

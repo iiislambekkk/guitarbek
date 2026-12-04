@@ -26,7 +26,7 @@ export const settingsSchema = configSchema.extend({
 });
 export type Settings = z.infer<typeof settingsSchema>;
 export const defaults: Settings = {
-  frets: 12,
+  frets: 24,
   open: true,
   numbers: true,
   labels: true,

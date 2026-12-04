@@ -57,19 +57,11 @@ export function SettingsScreen() {
   }
   const options: {
     key:
-      | "numbers"
-      | "labels"
-      | "inlays"
-      | "open"
       | "focused"
       | "haptics"
       | "reduceMotion";
     label: string;
   }[] = [
-    { key: "numbers", label: "Fret numbers" },
-    { key: "labels", label: "String names" },
-    { key: "inlays", label: "Fretboard inlays" },
-    { key: "open", label: "Include open strings" },
     {
       key: "focused",
       label: android
@@ -83,30 +75,6 @@ export function SettingsScreen() {
     <section className="page">
       <h1>Settings</h1>
       <fieldset disabled={busy}>
-        <h2>Fretboard</h2>
-        <label className="setting-row">
-          Fret count
-          <select
-            value={settings.frets}
-            onChange={(e) =>
-              change({ frets: Number(e.target.value) as Settings["frets"] })
-            }
-          >
-            {[12, 15, 19, 22, 24].map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-        </label>
-        {options.slice(0, 4).map(({ key, label }) => (
-          <label className="setting-row" key={key}>
-            {label}
-            <input
-              type="checkbox"
-              checked={settings[key]}
-              onChange={(e) => change({ [key]: e.target.checked })}
-            />
-          </label>
-        ))}
         <h2>App preferences</h2>
         <label className="setting-row">
           Theme
@@ -121,7 +89,7 @@ export function SettingsScreen() {
             <option value="dark">Dark</option>
           </select>
         </label>
-        {options.slice(4).map(({ key, label }) => (
+        {options.map(({ key, label }) => (
           <label className="setting-row" key={key}>
             {label}
             <input

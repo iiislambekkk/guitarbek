@@ -440,6 +440,92 @@ main {
 .confirm h2 {
   margin-top: 0;
 }
+.fretboard-settings {
+  position: fixed;
+  inset: 0;
+  margin: auto auto var(--settings-bottom, auto);
+  width: var(--settings-width, min(92vw, 420px));
+  max-width: 100%;
+  max-height: calc(100dvh - var(--safe-top) - var(--safe-bottom) - 16px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 12px max(18px, env(safe-area-inset-right))
+    calc(12px + var(--settings-safe-bottom, 0px))
+    max(18px, env(safe-area-inset-left));
+  border: 1px solid var(--line);
+  border-radius: 12px 12px var(--settings-bottom-radius, 12px)
+    var(--settings-bottom-radius, 12px);
+  background: var(--surface);
+  color: var(--ink);
+}
+.fretboard-settings::backdrop {
+  background: #0007;
+}
+.fretboard-settings header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.drawer-grip {
+  display: none;
+}
+.fretboard-settings h2 {
+  margin: 0;
+}
+.fretboard-settings fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.fretboard-settings p {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.fretboard-settings.settings-drawer {
+  --settings-bottom: 0px;
+  --settings-width: 100%;
+  --settings-safe-bottom: var(--safe-bottom);
+  --settings-bottom-radius: 0px;
+}
+.settings-drawer header {
+  touch-action: none;
+  user-select: none;
+  position: relative;
+  padding-top: 10px;
+}
+.settings-drawer .drawer-grip {
+  display: block;
+}
+@media (max-width: 760px), (orientation: landscape) and (max-height: 600px) {
+  .fretboard-settings {
+    --settings-bottom: 0px;
+    --settings-width: 100%;
+    --settings-safe-bottom: var(--safe-bottom);
+    --settings-bottom-radius: 0px;
+  }
+  .fretboard-settings header {
+    touch-action: none;
+    user-select: none;
+    position: relative;
+    padding-top: 10px;
+  }
+  .drawer-grip {
+    display: block;
+  }
+}
+.drawer-grip {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  width: 36px;
+  height: 4px;
+  border-radius: 4px;
+  background: var(--fret);
+}
 .storage-error {
   padding: 12px;
   color: var(--danger);
@@ -558,7 +644,7 @@ dd {
     display: none;
   }
   .navigation nav {
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(5, 1fr);
     gap: 0;
   }
   .navigation nav a {
@@ -589,6 +675,14 @@ dd {
     --row: clamp(43px, 8dvh, 64px);
   }
 }
+@media (orientation: landscape) {
+  .trainer .board-frame {
+    --cell-width: 0px;
+  }
+  .trainer .spot span {
+    max-width: 85%;
+  }
+}
 @media (orientation: landscape) and (max-height: 600px) {
   .playing {
     display: block;
@@ -603,9 +697,9 @@ dd {
     gap: 3px;
     padding: 2px 12px 4px;
   }
-  .board-frame {
+  .trainer .board-frame {
     --row: clamp(
-      29px,
+      20px,
       calc((100dvh - 134px - var(--safe-top) - var(--safe-bottom)) / 6),
       60px
     );

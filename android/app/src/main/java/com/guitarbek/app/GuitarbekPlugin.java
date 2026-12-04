@@ -2,6 +2,7 @@ package com.guitarbek.app;
 
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
@@ -82,6 +83,16 @@ public class GuitarbekPlugin extends Plugin {
     public void immersive(PluginCall call) {
         getActivity().runOnUiThread(() -> {
             ((MainActivity) getActivity()).setTrainingFullscreen(call.getBoolean("enabled", false));
+            call.resolve();
+        });
+    }
+
+    @PluginMethod
+    public void trainingLandscape(PluginCall call) {
+        getActivity().runOnUiThread(() -> {
+            getActivity().setRequestedOrientation(call.getBoolean("enabled", false)
+                ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             call.resolve();
         });
     }

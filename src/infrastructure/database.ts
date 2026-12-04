@@ -67,6 +67,7 @@ interface NativeBridge {
   }): Promise<void>;
   shareBackup(input: { json: string }): Promise<void>;
   immersive(input: { enabled: boolean }): Promise<void>;
+  trainingLandscape(input: { enabled: boolean }): Promise<void>;
 }
 export const native = registerPlugin<NativeBridge>("Guitarbek");
 class SQLiteRepository implements Repository {

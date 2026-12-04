@@ -51,6 +51,13 @@ export function useFullscreen(training: boolean, defaultFocused: boolean) {
   useEffect(() => {
     if (!android) return;
     const listener = App.addListener("backButton", () => {
+      const settings = document.querySelector<HTMLDialogElement>(
+        "#fretboard-settings[open], #tuning-picker[open]",
+      );
+      if (settings) {
+        settings.close();
+        return;
+      }
       if (focused) {
         void native.immersive({ enabled: false }).then(() => setFocused(false));
         return;

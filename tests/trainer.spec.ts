@@ -7,9 +7,9 @@ test("play, restore, complete, surrender and inspect stored progress", async ({
   await page.getByRole("button", { name: "Start round" }).click();
   const source = page.locator(".source");
   const key = Number(await source.getAttribute("data-position"));
-  const answers = solution(key, 12, true);
+  const answers = solution(key, 24, true);
   const spot = (key: number) => page.locator(`[data-position="${key}"]`);
-  const wrong = Array.from({ length: 13 }, (_, i) => i).find(
+  const wrong = Array.from({ length: 25 }, (_, i) => i).find(
     (i) => i !== key && !answers.includes(i),
   )!;
   await spot(wrong).click();
@@ -47,10 +47,70 @@ test("phone portrait and landscape stay usable at 24 frets", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/Guitarbek/#/settings");
-  await page.getByLabel("Fret count").selectOption("24");
-  await page.getByRole("link", { name: "Train", exact: true }).click();
+  await page.goto("/Guitarbek/#/train");
+  const settings = page.getByRole("button", {
+    name: "Training settings",
+    exact: true,
+  });
+  const close = page.getByRole("button", { name: "Close training settings" });
+  await settings.click();
+  const drawer = page.getByRole("dialog", { name: "Fretboard settings" });
+  await expect(drawer).toBeVisible();
+  expect(await drawer.evaluate((el) => el.getBoundingClientRect().bottom)).toBe(
+    844,
+  );
+  await page.mouse.click(10, 10);
+  await expect(drawer).toBeHidden();
+  await settings.click();
+  const grip = (await drawer.locator(".drawer-grip").boundingBox())!;
+  const touch = await page.context().newCDPSession(page);
+  const x = grip.x + grip.width / 2;
+  const y = grip.y + 2;
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchStart",
+    touchPoints: [{ x, y }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchMove",
+    touchPoints: [{ x, y: y + 90 }],
+  });
+  await touch.send("Input.dispatchTouchEvent", {
+    type: "touchEnd",
+    touchPoints: [],
+  });
+  await touch.detach();
+  await expect(drawer).toBeHidden();
+  await settings.click();
+  const fretCount = page.getByLabel("Fret count");
+  await expect(fretCount).toHaveValue("24");
+  await fretCount.selectOption("12");
+  await expect(fretCount).toHaveValue("12");
+  await close.click();
   await page.getByRole("button", { name: "Start round" }).click();
+  await expect(page.locator(".spot")).toHaveCount(78);
+  const source = await page.locator(".source").getAttribute("data-position");
+  const selection = page.locator('.spot[aria-pressed="false"]').first();
+  const key = await selection.getAttribute("data-position");
+  await selection.click();
+  const selected = page.locator(`[data-position="${key}"]`);
+  await expect(selected).toHaveAttribute("aria-pressed", "true");
+  await settings.click();
+  await expect(fretCount).toHaveValue("12");
+  await fretCount.selectOption("24");
+  await expect(drawer.getByRole("status")).toContainText("next round");
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(settings).toBeFocused();
+  await expect(page).toHaveURL(/#\/train$/);
+  await expect(page.locator(".source")).toHaveAttribute(
+    "data-position",
+    source!,
+  );
+  await expect(selected).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".spot")).toHaveCount(78);
+  await page.getByRole("button", { name: "Give up" }).click();
+  await page.getByRole("button", { name: "Reveal", exact: true }).click();
+  await page.getByRole("button", { name: "Next" }).click();
   await expect(page.locator(".spot")).toHaveCount(150);
   await expect(page.locator(".board-scroll")).toBeVisible();
   expect(
@@ -65,6 +125,11 @@ test("phone portrait and landscape stay usable at 24 frets", async ({
   ).toBeHidden();
   const check = page.getByRole("button", { name: "Check", exact: true });
   await expect(check).toBeInViewport();
+  expect(
+    await page
+      .locator(".board-scroll")
+      .evaluate((el) => el.scrollWidth === el.clientWidth),
+  ).toBe(true);
   expect(
     await page.locator(".shell").evaluate((el) => el.scrollHeight),
   ).toBeLessThanOrEqual(390);
