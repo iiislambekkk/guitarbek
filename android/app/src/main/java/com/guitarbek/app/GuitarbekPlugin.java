@@ -81,7 +81,7 @@ public class GuitarbekPlugin extends Plugin {
     @PluginMethod
     public void immersive(PluginCall call) {
         getActivity().runOnUiThread(() -> {
-            ((MainActivity) getActivity()).setImmersive(call.getBoolean("enabled", false));
+            ((MainActivity) getActivity()).setTrainingFullscreen(call.getBoolean("enabled", false));
             call.resolve();
         });
     }

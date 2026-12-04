@@ -18,7 +18,7 @@ public class MainActivity extends BridgeActivity {
         ViewCompat.requestApplyInsets(getBridge().getWebView());
     }
 
-    void setImmersive(boolean enabled) {
+    void setTrainingFullscreen(boolean enabled) {
         immersive = enabled;
         applyBars(hasWindowFocus() && enabled);
     }
