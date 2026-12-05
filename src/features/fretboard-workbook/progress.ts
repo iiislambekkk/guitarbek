@@ -3,7 +3,7 @@ import { useSyncExternalStore } from "react";
 export const progressKey = "guitarbek.workbook.v1";
 type Progress = { steps: string[]; exercises: string[]; last?: string };
 
-function read(): Progress {
+export function readWorkbookProgress(): Progress {
   try {
     const value = JSON.parse(localStorage.getItem(progressKey) ?? "{}");
     const ids = (field: unknown) =>
@@ -20,7 +20,7 @@ function read(): Progress {
   }
 }
 
-let progress = read();
+let progress = readWorkbookProgress();
 let writeError = false;
 let snapshot = { progress, writeError };
 const eventName = "guitarbek-workbook-progress";
@@ -29,7 +29,7 @@ const publish = () => {
   window.dispatchEvent(new Event(eventName));
 };
 function save(field: "steps" | "exercises" | "last", id: string) {
-  const stored = read();
+  const stored = readWorkbookProgress();
   const current = {
     steps: [...new Set([...stored.steps, ...progress.steps])],
     exercises: [...new Set([...stored.exercises, ...progress.exercises])],
@@ -49,7 +49,7 @@ function save(field: "steps" | "exercises" | "last", id: string) {
 function subscribe(listener: () => void) {
   const onStorage = (event: StorageEvent) => {
     if (event.key === progressKey || event.key === null) {
-      progress = read();
+      progress = readWorkbookProgress();
       publish();
     }
   };
@@ -65,3 +65,26 @@ export const useWorkbookProgress = () =>
 export const visitStep = (id: string) => save("last", id);
 export const finishStep = (id: string) => save("steps", id);
 export const finishExercise = (id: string) => save("exercises", id);
+
+export function applyWorkbookProgress(
+  steps: string[],
+  exercises: string[],
+  last: string | undefined,
+) {
+  const stored = readWorkbookProgress();
+  const next = {
+    steps: [...new Set([...stored.steps, ...steps])],
+    exercises: [...new Set([...stored.exercises, ...exercises])],
+    last,
+  };
+  if (
+    next.steps.length === stored.steps.length &&
+    next.exercises.length === stored.exercises.length &&
+    next.last === stored.last
+  )
+    return;
+  localStorage.setItem(progressKey, JSON.stringify(next));
+  progress = next;
+  writeError = false;
+  publish();
+}

@@ -7,6 +7,7 @@ import {
 } from "../features/fretboard-trainer/model";
 import { repository, type Snapshot } from "../infrastructure/database";
 import type { MetronomeData } from "../features/tools/metronome-model";
+import type { GameResult } from "../infrastructure/cloud-data";
 
 type State = {
   data: Snapshot | null;
@@ -81,6 +82,24 @@ export function readMetronome() {
   return (
     pendingMetronome ?? activeMetronome ?? useStore.getState().data?.metronome
   );
+}
+export async function recordGameResult(result: GameResult) {
+  while (useStore.getState().busy) {
+    await new Promise<void>((resolve) => {
+      const unsubscribe = useStore.subscribe(({ busy }) => {
+        if (!busy) {
+          unsubscribe();
+          resolve();
+        }
+      });
+    });
+  }
+  const store = useStore.getState();
+  if (store.data?.gameResults?.some(({ id }) => id === result.id)) return;
+  await store.update((snapshot) => ({
+    ...snapshot,
+    gameResults: [...(snapshot.gameResults ?? []), result],
+  }));
 }
 export const nextRound = (s: Snapshot): Snapshot => ({
   ...s,

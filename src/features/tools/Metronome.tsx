@@ -7,6 +7,7 @@ import {
 } from "react";
 import { Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 import { readMetronome, saveMetronome } from "../../app/store";
+import { metronomeSyncEvent } from "../../infrastructure/app-sync-data";
 import { createMetronomeAudio, type MetronomeAudio } from "./metronome-audio";
 import {
   clampBpm,
@@ -66,6 +67,7 @@ export function Metronome({
     () => readMetronome() ?? { last: defaultConfig, presets: [] },
   );
   const latest = useRef(data);
+  const deferredConfig = useRef<Config | undefined>(undefined);
   const config = data.last;
   const engine = useRef<MetronomeAudio | undefined>(undefined);
   const request = useRef(0);
@@ -97,13 +99,40 @@ export function Metronome({
     [],
   );
 
+  useEffect(() => {
+    const refresh = () => {
+      const synced = readMetronome();
+      if (!synced) return;
+      deferredConfig.current = running ? synced.last : undefined;
+      const next = {
+        ...synced,
+        last: running ? latest.current.last : synced.last,
+      };
+      latest.current = next;
+      setData(next);
+      if (!running) setCustomSubdivisions(next.last.subdivisions > 8);
+    };
+    window.addEventListener(metronomeSyncEvent, refresh);
+    return () => window.removeEventListener(metronomeSyncEvent, refresh);
+  }, [running]);
+
+  function applyDeferredConfig() {
+    if (!deferredConfig.current) return;
+    const next = { ...latest.current, last: deferredConfig.current };
+    deferredConfig.current = undefined;
+    latest.current = next;
+    setData(next);
+    setCustomSubdivisions(next.last.subdivisions > 8);
+  }
+
   function save(value: MetronomeData) {
     latest.current = value;
     setData(value);
-    saveMetronome(value);
+    saveMetronome({ ...value, last: deferredConfig.current ?? value.last });
   }
 
   function change(update: Partial<Config>) {
+    deferredConfig.current = undefined;
     const last = { ...latest.current.last, ...update };
     engine.current?.configure(last);
     save({ ...latest.current, last });
@@ -125,6 +154,7 @@ export function Metronome({
     return (engine.current ??= createMetronomeAudio(setPulse, () => {
       setRunning(false);
       setPulse(undefined);
+      applyDeferredConfig();
       setError("Audio was interrupted. Press Start to resume.");
     }));
   }
@@ -136,15 +166,20 @@ export function Metronome({
       engine.current?.stop();
       setRunning(false);
       setPulse(undefined);
+      applyDeferredConfig();
       return;
     }
     setRunning(true);
     try {
       if (await audio().start(latest.current.last)) return;
-      if (id === request.current) setRunning(false);
+      if (id === request.current) {
+        setRunning(false);
+        applyDeferredConfig();
+      }
     } catch {
       if (id === request.current) {
         setRunning(false);
+        applyDeferredConfig();
         setError("Audio playback could not start.");
       }
     }

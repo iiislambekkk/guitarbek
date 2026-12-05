@@ -7,7 +7,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { useStore } from "../../app/store";
+import { recordGameResult, useStore } from "../../app/store";
 import {
   android,
   isMobileBrowser,
@@ -97,7 +97,9 @@ function Game({
   settings: Settings;
   fullscreen: ReturnType<typeof useFullscreen>;
 }) {
-  const { busy, update } = useStore();
+  const { busy, update, data } = useStore();
+  const solved =
+    data?.gameResults?.filter(({ game }) => game === "note-finder").length ?? 0;
   const [round, setRound] = useState(() => startRound(settings));
   const [answers, setAnswers] = useState(emptyAnswers);
   const [checked, setChecked] = useState(false);
@@ -149,6 +151,7 @@ function Game({
           <X size={20} />
         </a>
         <span className="trainer-title">Note Finder</span>
+        {solved > 0 && <span>{solved} solved</span>}
         <div className="trainer-tools">
           <FretboardSettings
             noteExercise={{
@@ -173,7 +176,15 @@ function Game({
         className="finder-form"
         onSubmit={(event) => {
           event.preventDefault();
-          if (!completed) setChecked(true);
+          if (completed || busy) return;
+          setChecked(true);
+          if (!invalid && missed === 0 && wrong === 0) {
+            void recordGameResult({
+              id: round.id,
+              game: "note-finder",
+              correct: true,
+            });
+          }
         }}
       >
         <div className="trainer-board">
@@ -305,7 +316,7 @@ function Game({
                 >
                   <RotateCcw size={16} /> Clear
                 </button>
-                <button type="submit" className="primary">
+                <button type="submit" className="primary" disabled={busy}>
                   <Check size={18} /> Check
                 </button>
               </>

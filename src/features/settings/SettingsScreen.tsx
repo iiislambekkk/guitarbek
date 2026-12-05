@@ -144,7 +144,10 @@ export function SettingsScreen() {
       </fieldset>
       <fieldset disabled={busy || cloud.busy}>
         <h2>Cloud sync</h2>
-        <p>Sync completed Fretboard Trainer rounds across your devices.</p>
+        <p>
+          Sync settings, tunings, metronome presets, and training progress
+          across your devices.
+        </p>
         {cloud.url ? (
           <>
             <p>{cloud.url}</p>
@@ -190,7 +193,7 @@ export function SettingsScreen() {
           </form>
         )}
         <p role="status">
-          {cloud.busy ? "Syncing fretboard history…" : cloud.message}
+          {cloud.busy ? "Syncing settings and progress…" : cloud.message}
         </p>
       </fieldset>
     </section>

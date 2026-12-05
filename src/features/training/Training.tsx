@@ -12,48 +12,18 @@ import {
 } from "lucide-react";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { android } from "../../infrastructure/fullscreen";
+import {
+  loadTraining,
+  practiceStorageKey,
+  practiceSyncEvent,
+  saveTraining,
+  type Exercise,
+  type SetTemplate,
+  type TrainingData,
+} from "./storage";
 import "./training.css";
 
-type Exercise = {
-  id: string;
-  name: string;
-  description: string;
-  seconds: number;
-};
-type SetTemplate = { id: string; name: string; exerciseIds: string[] };
-type Session = {
-  name: string;
-  exercises: Exercise[];
-  index: number;
-  remaining: number;
-  deadline: number | null;
-  practiced: number;
-};
-type Result = {
-  name: string;
-  date: number;
-  practiced: number;
-  completed: number;
-  total: number;
-};
-type TrainingData = {
-  exercises: Exercise[];
-  sets: SetTemplate[];
-  session: Session | null;
-  history: Result[];
-};
-
-const storageKey = "guitarbek.practice.v1";
 const notificationId = 401;
-function load(): TrainingData {
-  try {
-    const saved = localStorage.getItem(storageKey);
-    if (saved) return JSON.parse(saved) as TrainingData;
-  } catch {
-    // Open an empty library if saved data cannot be read.
-  }
-  return { exercises: [], sets: [], session: null, history: [] };
-}
 
 const time = (milliseconds: number) => {
   const seconds = Math.ceil(milliseconds / 1000);
@@ -61,7 +31,19 @@ const time = (milliseconds: number) => {
 };
 
 export function Training({ visible }: { visible: boolean }) {
-  const [data, setData] = useState(load);
+  const [data, setData] = useState(loadTraining);
+  useEffect(() => {
+    const reload = () => setData(loadTraining());
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === practiceStorageKey) reload();
+    };
+    window.addEventListener(practiceSyncEvent, reload);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener(practiceSyncEvent, reload);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
   const [tab, setTab] = useState<"sets" | "exercises" | "history">("sets");
   const [exerciseDraft, setExerciseDraft] = useState<Exercise | null>(null);
   const [setDraft, setSetDraft] = useState<SetTemplate | null>(null);
@@ -78,7 +60,7 @@ export function Training({ visible }: { visible: boolean }) {
 
   function update(next: TrainingData) {
     try {
-      localStorage.setItem(storageKey, JSON.stringify(next));
+      saveTraining(next);
       setData(next);
       return true;
     } catch {
@@ -136,8 +118,10 @@ export function Training({ visible }: { visible: boolean }) {
       const left = Math.max(0, session.deadline - Date.now());
       setRemaining(left);
       if (left > 0) return;
+      const stored = loadTraining();
+      if (stored.session?.deadline !== session.deadline) return;
       const next = {
-        ...data,
+        ...stored,
         session: {
           ...session,
           deadline: null,
@@ -171,7 +155,7 @@ export function Training({ visible }: { visible: boolean }) {
       window.clearInterval(interval);
       document.removeEventListener("visibilitychange", tick);
     };
-  }, [data, session]);
+  }, [session]);
 
   function startTimer() {
     if (!session || !exercise || session.deadline || !session.remaining) return;
@@ -216,6 +200,7 @@ export function Training({ visible }: { visible: boolean }) {
       practiced || completed
         ? [
             {
+              id: crypto.randomUUID(),
               name: session.name,
               date: Date.now(),
               practiced,

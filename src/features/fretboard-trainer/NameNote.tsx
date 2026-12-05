@@ -9,7 +9,7 @@
   Type,
 } from "lucide-react";
 import { useRef, useState } from "react";
-import { useStore } from "../../app/store";
+import { recordGameResult, useStore } from "../../app/store";
 import type { useFullscreen } from "../../infrastructure/fullscreen";
 import { coordinates, pitchClass, positions } from "../../shared/music";
 import { Fretboard } from "./Fretboard";
@@ -47,7 +47,9 @@ function Quiz({
   fullscreen: ReturnType<typeof useFullscreen>;
   settings: Settings;
 }) {
-  const { busy, update } = useStore();
+  const { busy, update, data } = useStore();
+  const history =
+    data?.gameResults?.filter(({ game }) => game === "name-note") ?? [];
   const [question, setQuestion] = useState(() => startQuestion(settings));
   const [selection, setSelection] = useState(0);
   const wheel = useRef<HTMLDivElement>(null);
@@ -81,6 +83,12 @@ function Quiz({
           <ArrowLeft size={20} />
         </a>
         <span className="trainer-title">Name the Note</span>
+        {history.length > 0 && (
+          <span title="All-time score">
+            {history.filter(({ correct }) => correct).length}/{history.length}{" "}
+            all time
+          </span>
+        )}
         <div className="trainer-tools">
           <FretboardSettings
             noteExercise={{
@@ -239,8 +247,14 @@ function Quiz({
               <button
                 type="button"
                 className="primary"
+                disabled={busy}
                 onClick={() => {
                   const pitch = question.options[selection];
+                  void recordGameResult({
+                    id: question.id,
+                    game: "name-note",
+                    correct: pitch === correct,
+                  });
                   setAnswer(pitch);
                   setScore((previous) => ({
                     correct: previous.correct + Number(pitch === correct),

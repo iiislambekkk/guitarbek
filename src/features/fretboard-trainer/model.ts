@@ -20,7 +20,15 @@ export const configSchema = z.object({
 });
 export const settingsSchema = configSchema.extend({
   startupPage: z
-    .enum(["home", "tuner", "progress", "settings", "fretboard"])
+    .enum([
+      "home",
+      "tuner",
+      "progress",
+      "settings",
+      "fretboard",
+      "note-finder",
+      "name-note",
+    ])
     .default("home")
     .transform((page) => (page === "progress" ? "fretboard" : page)),
   theme: z.enum(["system", "light", "dark"]),

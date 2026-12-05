@@ -60,9 +60,11 @@ pnpm dlx wrangler secret put SYNC_KEY --config worker/wrangler.jsonc
 
 Use the Worker URL printed by deploy (for example, `https://guitarbek-sync.YOUR-SUBDOMAIN.workers.dev`). Open **Settings → Cloud sync** in the updated web app and Android app, enter that URL and the same key, and select **Connect**. Verify the setup by finishing a Fretboard Trainer round on one device and selecting **Sync now** on the other after the first device has synced.
 
-The key grants read and write access to the shared history. Keep it out of source code, build variables, and shared links. Each device stores its connection settings locally so sync can resume after restart. To rotate the key, run `wrangler secret put` again and disconnect and reconnect each device with the new key.
+The key grants read and write access to synced settings and progress. Keep it out of source code, build variables, and shared links. Each device stores its connection settings locally so sync can resume after restart. To rotate the key, run `wrangler secret put` again and disconnect and reconnect each device with the new key.
 
-Guitarbek syncs finished Fretboard Trainer rounds on startup, once a minute while visible and online, and on return to the app or network. D1 stores one row per round ID. Active rounds, preferences, and the separate Training module's data stay on the device. If you used Google Drive sync before, start with a device that already has the old history locally or import a JSON backup before syncing.
+Guitarbek syncs on startup, every five minutes while visible and online, and on return to the app or network. Sync includes app settings, custom tunings, tuner preferences, metronome settings and presets, completed Fretboard Trainer rounds, Name the Note scores, Note Finder completions, Workbook progress and practice results, and Training exercises, sets, and workout history. Active rounds, workout sessions, and playback stay on the device. Name the Note, Note Finder, and Workbook practice results start accumulating after this update. If you used Google Drive sync before, start with a device that already has the old history locally or import a JSON backup before syncing.
+
+For an existing Worker, apply the new D1 migration and redeploy with the same commands above before updating the web app and APK. Use the existing database, Worker URL, and key.
 
 ## GitHub Pages
 

@@ -1,6 +1,7 @@
 ﻿import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, ArrowRight, Check, ChevronRight } from "lucide-react";
 import Markdown from "react-markdown";
+import { recordGameResult, useStore } from "../../app/store";
 import { chapters } from "./chapters";
 import { Diagram, KeyboardExample, RootExplorer } from "./Diagrams";
 import { ExerciseCard } from "./Exercises";
@@ -141,14 +142,22 @@ function StudyBlock({
 function Training({ pool, onExit }: { pool: Exercise[]; onExit: () => void }) {
   const heading = useRef<HTMLHeadingElement>(null);
   const [round, setRound] = useState(() => ({
+    id: crypto.randomUUID(),
     index: Math.floor(Math.random() * pool.length),
     number: 1,
   }));
   const exercise = pool[round.index];
+  const solved = useStore(
+    (state) =>
+      state.data?.gameResults?.filter(
+        ({ game }) => game === "workbook-practice",
+      ).length ?? 0,
+  );
   useEffect(() => heading.current?.focus(), [round.number]);
   function next() {
     const offset = 1 + Math.floor(Math.random() * (pool.length - 1));
     setRound({
+      id: crypto.randomUUID(),
       index: (round.index + offset) % pool.length,
       number: round.number + 1,
     });
@@ -158,6 +167,7 @@ function Training({ pool, onExit }: { pool: Exercise[]; onExit: () => void }) {
       <header className="wb-step-heading">
         <div>
           <p>Training · Round {round.number}</p>
+          {solved > 0 && <p>{solved} solved in practice</p>}
           <h2 ref={heading} tabIndex={-1}>
             Practice
           </h2>
@@ -170,7 +180,13 @@ function Training({ pool, onExit }: { pool: Exercise[]; onExit: () => void }) {
         <ExerciseCard
           key={round.number}
           exercise={exercise}
-          onPass={() => {}}
+          onPass={() =>
+            void recordGameResult({
+              id: round.id,
+              game: "workbook-practice",
+              correct: true,
+            })
+          }
           onContinue={next}
           continueLabel="Next round"
           onSkip={next}

@@ -1,5 +1,6 @@
 ﻿import { z } from "zod";
 import { roundSchema } from "../src/features/fretboard-trainer/model";
+import { cloudDataSchema } from "../src/infrastructure/cloud-data";
 
 interface Statement {
   bind(...values: (number | string)[]): Statement;
@@ -30,6 +31,46 @@ const uploads = z
   .min(1)
   .max(25);
 const maxBody = 1_000_000;
+const maxStateBody = 1_900_000;
+const stateWrite = z.object({
+  revision: z.number().int().nonnegative(),
+  data: cloudDataSchema,
+});
+
+async function syncState(request: Request, env: Env, url: URL) {
+  if (request.method === "GET") {
+    const {
+      results: [current],
+    } = await env.DB.prepare(
+      "SELECT revision, CASE WHEN revision = ? THEN NULL ELSE payload END AS payload FROM app_state WHERE id = 1",
+    )
+      .bind(Number(url.searchParams.get("revision") ?? "-1"))
+      .all<{ revision: number; payload: string | null }>();
+    if (!current) return reply({ error: "Apply the D1 migrations" }, 503);
+    return reply({
+      revision: current.revision,
+      data: current.payload === null ? null : JSON.parse(current.payload),
+    });
+  }
+  if (request.method !== "POST")
+    return reply({ error: "Method not allowed" }, 405);
+  if (Number(request.headers.get("Content-Length")) > maxStateBody)
+    return reply({ error: "Upload too large" }, 413);
+  const body = await request.text();
+  if (new TextEncoder().encode(body).byteLength > maxStateBody)
+    return reply({ error: "Upload too large" }, 413);
+  const input = stateWrite.safeParse(JSON.parse(body));
+  if (!input.success) return reply({ error: "Invalid app data" }, 400);
+  const { revision, data } = input.data;
+  const { results } = await env.DB.prepare(
+    "UPDATE app_state SET payload = ?, revision = revision + 1 WHERE id = 1 AND revision = ? RETURNING revision",
+  )
+    .bind(JSON.stringify(data), revision)
+    .all<{ revision: number }>();
+  return results[0]
+    ? reply(results[0])
+    : reply({ error: "App data changed during sync" }, 409);
+}
 
 async function matchesKey(key: string, expected: string) {
   const encoder = new TextEncoder();
@@ -51,7 +92,7 @@ async function matchesKey(key: string, expected: string) {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
-    if (url.pathname !== "/v1/rounds")
+    if (url.pathname !== "/v1/rounds" && url.pathname !== "/v1/state")
       return reply({ error: "Not found" }, 404);
     if (request.method === "OPTIONS")
       return new Response(null, { status: 204, headers });
@@ -72,6 +113,8 @@ export default {
     }
 
     try {
+      if (url.pathname === "/v1/state")
+        return await syncState(request, env, url);
       if (request.method === "GET") {
         const after = Number(url.searchParams.get("after") ?? "0");
         if (!Number.isSafeInteger(after) || after < 0)

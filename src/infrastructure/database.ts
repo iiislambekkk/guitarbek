@@ -3,6 +3,7 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 import { z } from "zod";
 import type { TunerPreferences } from "../features/tuner/tunings";
 import type { MetronomeData } from "../features/tools/metronome-model";
+import type { GameResult } from "./cloud-data";
 import {
   defaults,
   roundSchema,
@@ -18,6 +19,8 @@ export interface Snapshot {
   history: Round[];
   tuner?: TunerPreferences;
   metronome?: MetronomeData;
+  gameResults?: GameResult[];
+  deletedRounds?: string[];
 }
 export interface Repository {
   load(): Promise<Snapshot>;

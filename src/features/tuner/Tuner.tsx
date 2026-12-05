@@ -23,7 +23,7 @@ export function Tuner() {
   const mobile = android || matchMedia("(pointer: coarse)").matches;
   const mic = useMicrophone();
   const { play } = mic;
-  const [precision, setPrecision] = useState<Precision>(() => {
+  const [legacyPrecision] = useState<Precision>(() => {
     try {
       return localStorage.getItem(precisionKey) === "simple" ? "simple" : "pro";
     } catch {
@@ -39,6 +39,7 @@ export function Tuner() {
     custom: legacyCustom,
   };
   const { selected, favorites, custom } = preferences;
+  const precision = data?.tuner?.precision ?? legacyPrecision;
   const [string, setString] = useState<number | null>(null);
   const [picker, setPicker] = useState(false);
   const tuning =
@@ -93,12 +94,7 @@ export function Tuner() {
   }, [inTune, target, picker, play]);
 
   function changePrecision(value: Precision) {
-    setPrecision(value);
-    try {
-      localStorage.setItem(precisionKey, value);
-    } catch {
-      // The selected precision still applies for the current visit.
-    }
+    void savePreferences({ precision: value });
   }
 
   async function savePreferences(changes: Partial<TunerPreferences>) {

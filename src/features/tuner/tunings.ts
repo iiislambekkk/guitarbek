@@ -1,5 +1,6 @@
 export type Tuning = { id: string; name: string; notes: number[] };
 export type TunerPreferences = {
+  precision?: "simple" | "pro";
   selected: string;
   favorites: string[];
   custom: Tuning[];
@@ -51,7 +52,7 @@ export function parseNotes(input: string) {
   return validNotes(notes) ? notes : null;
 }
 
-function validNotes(notes: unknown): notes is number[] {
+export function validNotes(notes: unknown): notes is number[] {
   return (
     Array.isArray(notes) &&
     notes.length >= 4 &&

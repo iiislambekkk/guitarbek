@@ -67,6 +67,14 @@ function Progress() {
           ? null
           : s.current,
       history: id ? s.history.filter((r) => r.id !== id) : [],
+      deletedRounds: [
+        ...new Set([
+          ...(s.deletedRounds ?? []),
+          ...s.history
+            .filter((round) => !id || round.id === id)
+            .map((round) => round.id),
+        ]),
+      ],
     }));
     setId("");
   }
