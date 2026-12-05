@@ -13,6 +13,8 @@ concurrency:
 jobs:
   debug-apk:
     runs-on: ubuntu-24.04
+    env:
+      GUITARBEK_VERSION_NAME: 1.0.${{ github.run_number }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -58,21 +60,24 @@ jobs:
             echo "::warning::Dependency download was rate limited (HTTP 429). Retrying in ${delay}s."
             sleep "$delay"
           done
+      - name: Name the APK
+        run: cp android/app/build/outputs/apk/debug/app-debug.apk "$RUNNER_TEMP/guitarbek-$GUITARBEK_VERSION_NAME.apk"
       - uses: actions/upload-artifact@v4
         with:
-          name: guitarbek-debug-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+          name: guitarbek-${{ env.GUITARBEK_VERSION_NAME }}-apk
+          path: ${{ runner.temp }}/guitarbek-${{ env.GUITARBEK_VERSION_NAME }}.apk
           if-no-files-found: error
       - name: Publish APK to GitHub Releases
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          apk="$RUNNER_TEMP/guitarbek-debug.apk"
-          cp android/app/build/outputs/apk/debug/app-debug.apk "$apk"
-          gh release create "android-debug-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$apk" \
+          apk="$RUNNER_TEMP/guitarbek-$GUITARBEK_VERSION_NAME.apk"
+          latest_apk="$RUNNER_TEMP/guitarbek.apk"
+          cp "$apk" "$latest_apk"
+          gh release create "android-v$GUITARBEK_VERSION_NAME-$GITHUB_RUN_ATTEMPT" "$apk" "$latest_apk" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
-            --title "Guitarbek Android debug build #$GITHUB_RUN_NUMBER (attempt $GITHUB_RUN_ATTEMPT)" \
+            --title "Guitarbek Android $GUITARBEK_VERSION_NAME" \
             --notes "Debug APK from workflow run $GITHUB_RUN_ID. Built from commit $GITHUB_SHA." \
             --latest

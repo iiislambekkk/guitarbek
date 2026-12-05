@@ -17,8 +17,7 @@ test("opens the saved startup page when no route is specified", async ({
   await reopened.goto("/Guitarbek/");
   await expect(reopened).toHaveURL(/#\/tuner$/);
   await reopened.goto("/Guitarbek/#/progress");
-  await expect(reopened.getByRole("link", { name: "Progress" })).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  await expect(reopened).toHaveURL(/#\/fretboard$/);
+  await expect(reopened.getByRole("button", { name: "Progress" })).toBeVisible();
+  await expect(reopened.getByRole("link", { name: "Progress" })).toHaveCount(0);
 });

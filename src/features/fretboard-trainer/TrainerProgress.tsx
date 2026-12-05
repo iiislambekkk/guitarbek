@@ -1,14 +1,51 @@
-import { useState } from "react";
-import { Activity, ChevronRight, Trash2, ArrowLeft } from "lucide-react";
+import { useRef, useState } from "react";
+import { Activity, ChevronRight, Trash2, ArrowLeft, X } from "lucide-react";
 import { useStore } from "../../app/store";
-import { describePosition, Fretboard } from "../fretboard-trainer/Fretboard";
+import { describePosition, Fretboard } from "./Fretboard";
 import { statistics } from "./statistics";
 const time = (ms: number) => {
   const s = Math.round(ms / 1000);
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}m ${s % 60}s`;
 };
 const percent = (n: number) => `${Math.round(n * 100)}%`;
-export function Progress() {
+export function TrainerProgress({ iconOnly = false }: { iconOnly?: boolean }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button
+        className={iconOnly ? "icon-button" : "secondary"}
+        aria-label="Progress"
+        aria-haspopup="dialog"
+        title="Progress"
+        onClick={() => {
+          dialog.current?.showModal();
+          setOpen(true);
+        }}
+      >
+        <Activity size={20} />
+        {!iconOnly && "Progress"}
+      </button>
+      <dialog
+        ref={dialog}
+        className="confirm trainer-progress"
+        aria-label="Fretboard trainer progress"
+        onClose={() => setOpen(false)}
+      >
+        <button
+          className="icon-button progress-close"
+          aria-label="Close progress"
+          onClick={() => dialog.current?.close()}
+        >
+          <X size={20} />
+        </button>
+        {open && <Progress />}
+      </dialog>
+    </>
+  );
+}
+
+function Progress() {
   const [id, setId] = useState("");
   const { data, busy, update } = useStore();
   if (!data) return null;
@@ -75,9 +112,6 @@ export function Progress() {
           <Activity size={26} />
           <h2>No training history yet</h2>
           <p>Finish a round to see your results here.</p>
-          <a className="primary" href="#/fretboard">
-            Start training
-          </a>
         </div>
       ) : (
         <>

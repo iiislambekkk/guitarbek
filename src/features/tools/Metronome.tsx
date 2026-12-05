@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { Pause, Play, Volume2, VolumeX, X } from "lucide-react";
 import { readMetronome, saveMetronome } from "../../app/store";
 import { createMetronomeAudio, type MetronomeAudio } from "./metronome-audio";
@@ -208,15 +214,7 @@ export function Metronome({
             +
           </StepButton>
         </div>
-        <input
-          className="metro-slider"
-          aria-label="Tempo slider"
-          type="range"
-          min={20}
-          max={400}
-          value={config.bpm}
-          onChange={(e) => tempo(e.target.valueAsNumber)}
-        />
+        <TempoWheel bpm={config.bpm} change={tempo} />
         <div className="metro-rhythm">
           <BeatButtons
             value={current}
@@ -692,6 +690,80 @@ export function Metronome({
         </dialog>
       </div>
     </>
+  );
+}
+
+const wheelStep = 52;
+const tempos = Array.from({ length: 381 }, (_, index) => index + 20);
+
+function TempoWheel({
+  bpm,
+  change,
+}: {
+  bpm: number;
+  change: (value: number) => void;
+}) {
+  const wheel = useRef<HTMLDivElement>(null);
+  const valueAt = (offset: number) => clampBpm(20 + offset / wheelStep);
+
+  useLayoutEffect(() => {
+    const element = wheel.current!;
+    if (valueAt(element.scrollLeft) !== bpm)
+      element.scrollLeft = (bpm - 20) * wheelStep;
+  }, [bpm]);
+
+  useEffect(() => {
+    const element = wheel.current!;
+    function scroll(event: WheelEvent) {
+      if (event.ctrlKey || Math.abs(event.deltaX) >= Math.abs(event.deltaY))
+        return;
+      event.preventDefault();
+      element.scrollLeft =
+        (valueAt(element.scrollLeft) - 20 + Math.sign(event.deltaY)) *
+        wheelStep;
+    }
+    element.addEventListener("wheel", scroll, { passive: false });
+    return () => element.removeEventListener("wheel", scroll);
+  }, []);
+
+  return (
+    <div className="metro-slider tempo-wheel-track">
+      <div
+        ref={wheel}
+        className="tempo-wheel"
+        role="spinbutton"
+        tabIndex={0}
+        aria-label="BPM wheel"
+        aria-valuemin={20}
+        aria-valuemax={400}
+        aria-valuenow={bpm}
+        onScroll={(event) => change(valueAt(event.currentTarget.scrollLeft))}
+        onKeyDown={(event) => {
+          const values: Record<string, number> = {
+            ArrowLeft: bpm - 1,
+            ArrowDown: bpm - 1,
+            ArrowRight: bpm + 1,
+            ArrowUp: bpm + 1,
+            Home: 20,
+            End: 400,
+          };
+          if (!Object.hasOwn(values, event.key)) return;
+          event.preventDefault();
+          change(values[event.key]);
+        }}
+      >
+        {tempos.map((value) => (
+          <span
+            aria-hidden="true"
+            key={value}
+            data-selected={value === bpm}
+            onClick={() => change(value)}
+          >
+            {value}
+          </span>
+        ))}
+      </div>
+    </div>
   );
 }
 

@@ -34,8 +34,8 @@ test("play, restore, complete, surrender and inspect stored progress", async ({
   await page.getByRole("button", { name: "Give up" }).click();
   await page.getByRole("button", { name: "Reveal", exact: true }).click();
   await expect(page.locator(".missing").first()).toBeVisible();
-  await page.getByRole("link", { name: "Exit training" }).click();
-  await page.getByRole("link", { name: "Progress" }).click();
+  await page.getByRole("button", { name: "Progress", exact: true }).click();
+  await expect(page.getByRole("dialog", { name: "Fretboard trainer progress" })).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Training history" }),
   ).toBeVisible();

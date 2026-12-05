@@ -1,0 +1,207 @@
+﻿.practice {
+  max-width: 880px;
+}
+
+.practice[hidden] {
+  display: none;
+}
+
+.practice-hero {
+  padding: clamp(22px, 5vw, 44px);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: linear-gradient(135deg, var(--soft), var(--surface));
+  margin-bottom: 20px;
+}
+
+.practice-hero svg,
+.practice-stats svg,
+.practice-complete {
+  color: var(--accent);
+}
+
+.practice-hero h1 {
+  margin: 6px 0;
+  font-size: clamp(2rem, 6vw, 3.7rem);
+  letter-spacing: -0.055em;
+}
+
+.practice p,
+.practice small {
+  color: var(--muted);
+}
+
+.practice-hero p,
+.practice h2,
+.practice h3,
+.practice-card p {
+  margin: 0;
+}
+
+.practice-tabs,
+.practice-actions,
+.practice-heading,
+.practice-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.practice-tabs {
+  margin-bottom: 24px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  flex-wrap: nowrap;
+}
+
+.practice-tabs button,
+.practice button.secondary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.practice-tabs button {
+  flex: 1;
+  border: 0;
+  border-radius: 10px;
+  padding: 10px 4px;
+  background: transparent;
+  color: var(--muted);
+}
+
+.practice-tabs button[aria-pressed="true"] {
+  background: var(--soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.practice-grid,
+.practice-form {
+  display: grid;
+  gap: 12px;
+}
+
+.practice-heading,
+.practice-row {
+  justify-content: space-between;
+}
+
+.practice-row > div {
+  min-width: 0;
+}
+
+.practice-card {
+  padding: clamp(14px, 3vw, 22px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--surface);
+  overflow-wrap: anywhere;
+}
+
+.practice-card > p + button {
+  margin-top: 10px;
+}
+
+.practice-form label {
+  display: grid;
+  gap: 5px;
+  font-weight: 650;
+}
+
+.practice-form :is(input, select, textarea) {
+  width: 100%;
+  padding: 9px 11px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--canvas);
+  color: var(--ink);
+  font: inherit;
+}
+
+.practice-description {
+  white-space: pre-wrap;
+}
+
+.practice-order {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.practice-order li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-bottom: 1px solid var(--line);
+  padding-block: 5px;
+}
+
+.practice-order li span {
+  flex: 1;
+  min-width: 0;
+}
+
+.practice-order button {
+  display: grid;
+  place-items: center;
+  min-width: 36px;
+  min-height: 36px;
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.practice-timer {
+  display: grid;
+  justify-items: center;
+  text-align: center;
+  gap: 12px;
+}
+
+.practice-clock {
+  font-size: clamp(3rem, 12vw, 6.5rem);
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.06em;
+  line-height: 1.1;
+}
+
+.practice-timer progress {
+  width: min(100%, 310px);
+  accent-color: var(--accent);
+}
+
+.practice-timer .practice-complete {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.practice-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.practice-stats > div {
+  display: grid;
+  align-content: start;
+  gap: 5px;
+  padding: clamp(8px, 2vw, 16px);
+  border-radius: 12px;
+  background: var(--soft);
+}
+
+.practice-stats strong {
+  font-size: clamp(1rem, 4vw, 1.6rem);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}

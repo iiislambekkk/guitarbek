@@ -1,0 +1,5 @@
+CREATE TABLE rounds (
+  seq INTEGER PRIMARY KEY,
+  id TEXT NOT NULL UNIQUE,
+  payload TEXT NOT NULL
+);

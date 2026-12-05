@@ -14,17 +14,29 @@ const toggles = [
   ["open", "Include open strings"],
 ] as const;
 
-export function FretboardSettings() {
+export function FretboardSettings({
+  noteExercise,
+}: {
+  noteExercise?: {
+    frets: number;
+    open: boolean;
+    accidentals: boolean;
+    setting: "noteFinderAccidentals" | "nameNoteAccidentals";
+  };
+} = {}) {
   const { data, busy, update } = useStore();
   const dialog = useRef<HTMLDialogElement>(null);
   const startY = useRef<number | null>(null);
   const backdropPressed = useRef(false);
   if (!data) return null;
-  const { settings, current } = data;
+  const { settings } = data;
+  const config = noteExercise ?? data.current?.config;
   const pending =
-    current &&
-    (current.config.frets !== settings.frets ||
-      current.config.open !== settings.open);
+    config &&
+    (config.frets !== settings.frets ||
+      config.open !== settings.open ||
+      (noteExercise &&
+        noteExercise.accidentals !== settings[noteExercise.setting]));
   const change = (values: Partial<Settings>) =>
     void update((s) => ({ ...s, settings: { ...s.settings, ...values } }));
   function outside(event: { clientX: number; clientY: number }) {
@@ -110,7 +122,7 @@ export function FretboardSettings() {
           </button>
         </header>
         <fieldset disabled={busy}>
-          {android && (
+          {android && noteExercise?.setting !== "noteFinderAccidentals" && (
             <label className="setting-row">
               Screen orientation
               <select
@@ -140,6 +152,18 @@ export function FretboardSettings() {
               ))}
             </select>
           </label>
+          {noteExercise && (
+            <label className="setting-row">
+              Include accidentals (sharps and flats)
+              <input
+                type="checkbox"
+                checked={settings[noteExercise.setting]}
+                onChange={(e) =>
+                  change({ [noteExercise.setting]: e.target.checked })
+                }
+              />
+            </label>
+          )}
           {toggles.map(([key, label]) => (
             <label className="setting-row" key={key}>
               {label}
@@ -152,7 +176,11 @@ export function FretboardSettings() {
           ))}
         </fieldset>
         {pending && (
-          <p role="status">Fret count and open strings apply next round.</p>
+          <p role="status">
+            {noteExercise
+              ? "Fret count, open strings and accidentals apply next round."
+              : "Fret count and open strings apply next round."}
+          </p>
         )}
       </dialog>
     </>

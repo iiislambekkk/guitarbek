@@ -6,34 +6,14 @@ import {
   ArrowRight,
   Check,
 } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
-import { coordinates } from "../../shared/music";
-import { android, useFullscreen } from "../../infrastructure/fullscreen";
-import { native } from "../../infrastructure/database";
+import { useState } from "react";
+import type { useFullscreen } from "../../infrastructure/fullscreen";
+import { useSelectionSound, useTrainerOrientation } from "./trainer-hooks";
 import { nextRound, play, useStore } from "../../app/store";
 import { Fretboard } from "./Fretboard";
 import { FretboardSettings } from "./FretboardSettings";
+import { TrainerProgress } from "./TrainerProgress";
 import type { Action } from "./model";
-
-const openStringMidi = [64, 59, 55, 50, 45, 40];
-
-async function soundNote(context: AudioContext, key: number) {
-  if (context.state !== "running") await context.resume();
-  const { string, fret } = coordinates(key);
-  const oscillator = context.createOscillator();
-  const gain = context.createGain();
-  const start = context.currentTime;
-  oscillator.type = "triangle";
-  oscillator.frequency.value =
-    440 * 2 ** ((openStringMidi[string] + fret - 69) / 12);
-  gain.gain.setValueAtTime(0, start);
-  gain.gain.linearRampToValueAtTime(0.14, start + 0.01);
-  gain.gain.exponentialRampToValueAtTime(0.001, start + 0.35);
-  oscillator.connect(gain).connect(context.destination);
-  oscillator.start(start);
-  oscillator.stop(start + 0.35);
-  oscillator.onended = () => gain.disconnect();
-}
 
 export function Trainer({
   fullscreen,
@@ -44,27 +24,8 @@ export function Trainer({
   const [confirm, setConfirm] = useState(false);
   const [showVictory, setShowVictory] = useState(false);
   const [feedback, setFeedback] = useState(true);
-  const audio = useRef<AudioContext | null>(null);
-  useEffect(
-    () => () => {
-      void audio.current?.close().catch(() => {});
-      audio.current = null;
-    },
-    [],
-  );
-  const orientation = data?.settings.trainerOrientation;
-  useEffect(() => {
-    if (android && orientation)
-      void native.trainingOrientation({ orientation }).catch(() => {});
-  }, [orientation]);
-  useEffect(() => {
-    if (!android) return;
-    return () => {
-      void native
-        .trainingOrientation({ orientation: "system" })
-        .catch(() => {});
-    };
-  }, []);
+  useTrainerOrientation(data?.settings.trainerOrientation);
+  const playSelection = useSelectionSound(data?.settings.playSelectedNote);
   if (!data) return null;
   const round = data.current;
   if (!round)
@@ -80,25 +41,15 @@ export function Trainer({
         >
           Start round <ArrowRight size={18} />
         </button>
+        <TrainerProgress />
       </section>
     );
   const active = round.status === "active";
   const errors = round.attempts.at(-1)?.errors;
   function dispatch(action: Action) {
     if (action.type === "check") setShowVictory(true);
-    if (
-      action.type === "toggle" &&
-      data?.settings.playSelectedNote &&
-      !round?.selected.includes(action.key) &&
-      window.AudioContext
-    ) {
-      try {
-        audio.current ??= new AudioContext();
-        void soundNote(audio.current, action.key).catch(() => {});
-      } catch {
-        // Audio availability does not affect note selection.
-      }
-    }
+    if (action.type === "toggle" && !round?.selected.includes(action.key))
+      playSelection(action.key);
     setFeedback(action.type === "check");
     void update((s) => play(s, action));
   }
@@ -114,6 +65,7 @@ export function Trainer({
         </a>
         <span className="trainer-title">Fretboard trainer</span>
         <div className="trainer-tools">
+          <TrainerProgress iconOnly />
           <FretboardSettings />
           <button
             className="icon-button"

@@ -1,62 +1,87 @@
-import { useEffect, useLayoutEffect, useSyncExternalStore } from "react";
+import {
+  lazy,
+  Suspense,
+  useEffect,
+  useLayoutEffect,
+  useSyncExternalStore,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
-  Activity,
-  ArrowRight,
-  Guitar,
+  AudioLines,
+  BookOpen,
   House,
+  Dumbbell,
   Settings2,
   AudioWaveform,
-  Wrench,
 } from "lucide-react";
 import { useStore } from "./app/store";
+import { startCloudSync } from "./infrastructure/cloud-sync";
 import { modules } from "./app/modules";
-import { Progress } from "./features/progress/Progress";
 import { SettingsScreen } from "./features/settings/SettingsScreen";
+import { Training } from "./features/training/Training";
 import { Tuner } from "./features/tuner/Tuner";
-import { isToolRoute, Tools } from "./features/tools/Tools";
-import { android, useFullscreen } from "./infrastructure/fullscreen";
+import {
+  HomeTileList,
+  isToolRoute,
+  ToolList,
+  ToolScreen,
+} from "./features/tools/Tools";
+import {
+  android,
+  isMobileBrowser,
+  useFullscreen,
+} from "./infrastructure/fullscreen";
 import "./style.css";
 
-const wordmark = new URL("./assets/guitarbek-wordmark.png", import.meta.url).href;
+const Workbook = lazy(async () => {
+  const { Workbook } = await import("./features/fretboard-workbook/Workbook");
+  return { default: Workbook };
+});
 
 const navigation = [
   ["home", "Home", House],
+  ["training", "Training", Dumbbell],
   ["tuner", "Tuner", AudioWaveform],
-  ["tools", "Tools", Wrench],
-  ["progress", "Progress", Activity],
   ["settings", "Settings", Settings2],
 ] as const;
 const subscribe = (callback: () => void) => {
   window.addEventListener("hashchange", callback);
   return () => window.removeEventListener("hashchange", callback);
 };
-function Brand({ className }: { className: string }) {
-  return (
-    <a className={`brand ${className}`} href="#/home">
-      <img src={wordmark} alt="Guitarbek" width={620} height={138} />
-    </a>
-  );
-}
-
 function App() {
   const hash = useSyncExternalStore(subscribe, () => location.hash);
   const { data, error, load } = useStore();
+  const ready = data !== null;
   const startupPage = data?.settings.startupPage;
-  const [section, tool] = hash ? hash.slice(2).split("/") : [startupPage];
+  const [section, tool, workbookStep] = hash
+    ? hash.slice(2).split("/")
+    : [startupPage];
   const Entry = modules.find((module) => module.id === section)?.entry;
   const route = navigation.some(([id]) => id === section) ? section : "home";
-  const training = Boolean(Entry && data?.current);
-  const toolOpen = route === "tools" && isToolRoute(tool);
+  const training = Boolean(
+    data && Entry && (section !== "fretboard" || data.current),
+  );
+  const toolOpen = section === "tools" && isToolRoute(tool);
   const fullscreen = useFullscreen(training || toolOpen);
   useEffect(() => {
     void load();
   }, [load]);
+  useEffect(() => {
+    if (ready) return startCloudSync();
+  }, [ready]);
   useLayoutEffect(() => {
-    if (!startupPage || location.hash) return;
-    history.replaceState(history.state, "", `#/${startupPage}`);
+    const destination =
+      hash === "#/progress"
+        ? "fretboard"
+        : hash === "#/tools"
+          ? "home"
+          : !hash
+            ? startupPage
+            : undefined;
+    if (!destination) return;
+    history.replaceState(history.state, "", `#/${destination}`);
     window.dispatchEvent(new HashChangeEvent("hashchange"));
-  }, [startupPage]);
+  }, [hash, startupPage]);
   useEffect(() => {
     document.documentElement.dataset.theme = data?.settings.theme ?? "system";
     document.documentElement.dataset.motion = data?.settings.reduceMotion
@@ -65,7 +90,7 @@ function App() {
   }, [data?.settings.theme, data?.settings.reduceMotion]);
   return (
     <div
-      className={`shell ${toolOpen ? "tool-open" : ""} ${training ? "playing" : ""} ${training && (fullscreen.focused || (!android && data?.settings.focused)) ? "focused" : ""}`}
+      className={`shell ${section === "workbook" && tool ? "workbook-session" : ""} ${toolOpen ? "tool-open" : ""} ${training ? "playing" : ""} ${training && (fullscreen.focused || (!android && data?.settings.focused)) ? "focused" : ""}`}
     >
       <a
         className="skip"
@@ -78,7 +103,12 @@ function App() {
         Skip to content
       </a>
       <aside className="navigation">
-        <Brand className="sidebar-brand" />
+        <a className="brand" href="#/home">
+          <span>
+            <AudioLines size={21} />
+          </span>{" "}
+          Guitarbek
+        </a>
         <nav aria-label="Main navigation">
           {navigation.map(([id, label, Icon]) => (
             <a
@@ -93,7 +123,6 @@ function App() {
         </nav>
       </aside>
       <main id="main" tabIndex={-1}>
-        {!Entry && route === "home" && <Brand className="mobile-brand" />}
         {error && (
           <div className="storage-error" role="alert">
             {error}{" "}
@@ -107,39 +136,55 @@ function App() {
             Opening local storage…
           </p>
         )}
+        {data && <Training visible={route === "training"} />}
         {data &&
+          route !== "training" &&
           (Entry ? (
             <Entry fullscreen={fullscreen} />
           ) : route === "tuner" ? (
             <Tuner />
-          ) : route === "tools" ? (
-            <Tools id={tool} fullscreen={fullscreen} />
+          ) : toolOpen ? (
+            <ToolScreen id={tool} fullscreen={fullscreen} />
+          ) : section === "workbook" ? (
+            <Suspense
+              fallback={
+                <p className="empty" role="status">
+                  Opening workbook…
+                </p>
+              }
+            >
+              <Workbook chapterId={tool} stepId={workbookStep} />
+            </Suspense>
           ) : route === "settings" ? (
             <SettingsScreen />
-          ) : route === "progress" ? (
-            <Progress />
           ) : (
             <section className="page home">
-              <h1>Training</h1>
-              <p className="intro">Build confidence across the fretboard.</p>
-              <div className="modules">
-                {modules.map((module) => (
-                  <a
-                    className="module"
-                    href={`#/${module.id}`}
-                    key={module.id}
-                  >
-                    <span className="module-icon">
-                      <Guitar size={24} />
-                    </span>
-                    <span>
-                      <strong>{module.title}</strong>
-                      <small>{module.description}</small>
-                    </span>
-                    <ArrowRight className="module-arrow" size={21} />
-                  </a>
-                ))}
-              </div>
+              <HomeTileList
+                title="Practise"
+                onNavigate={(href, event) => {
+                  if (
+                    href !== "#/note-finder" ||
+                    !isMobileBrowser() ||
+                    event.defaultPrevented ||
+                    event.button !== 0 ||
+                    event.metaKey ||
+                    event.ctrlKey ||
+                    event.shiftKey ||
+                    event.altKey
+                  )
+                    return;
+                  event.preventDefault();
+                  location.hash = href;
+                  void fullscreen.toggle(true);
+                }}
+                items={[
+                  ...modules.map(
+                    ({ id, title, icon }) => [`#/${id}`, title, icon] as const,
+                  ),
+                  ["#/workbook", "Fretboard Workbook", BookOpen],
+                ]}
+              />
+              <ToolList />
             </section>
           ))}
       </main>

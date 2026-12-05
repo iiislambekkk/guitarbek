@@ -8,6 +8,8 @@ import {
   Settings2,
   Timer,
 } from "lucide-react";
+import type { MouseEvent } from "react";
+import type { LucideIcon } from "lucide-react";
 import { Metronome } from "./Metronome";
 import { Looper } from "./Looper";
 import { Explorer } from "./Explorer";
@@ -22,7 +24,7 @@ const tools = [
 export const isToolRoute = (id: string | undefined) =>
   tools.some(([key]) => key === id);
 
-export function Tools({
+export function ToolScreen({
   id,
   fullscreen,
 }: {
@@ -34,7 +36,7 @@ export function Tools({
     const [, title, Icon, Panel] = active;
     const header = (settings?: () => void) => (
       <header className="tool-screen-header">
-        <a href="#/tools" aria-label="Back to Tools">
+        <a href="#/home" aria-label="Back to Home">
           <ArrowLeft size={22} />
         </a>
         <h1>
@@ -77,18 +79,49 @@ export function Tools({
       </section>
     );
   }
+  return null;
+}
+
+export function HomeTileList({
+  title,
+  items,
+  onNavigate,
+}: {
+  title: string;
+  onNavigate?: (href: string, event: MouseEvent<HTMLAnchorElement>) => void;
+  items: readonly (readonly [string, string, LucideIcon])[];
+}) {
   return (
-    <section className="page tools-page">
-      <h1>Tools</h1>
-      <nav className="tool-nav" aria-label="Practice tools">
-        {tools.map(([key, title, Icon]) => (
-          <a href={`#/tools/${key}`} key={key}>
-            <Icon size={19} aria-hidden="true" />
-            {title}
-            <ArrowRight size={18} aria-hidden="true" />
+    <section className="home-tools" aria-label={title}>
+      <h2>{title}</h2>
+      <nav className="tool-nav" aria-label={title}>
+        {items.map(([href, title, Icon]) => (
+          <a
+            href={href}
+            key={href}
+            onClick={(event) => onNavigate?.(href, event)}
+          >
+            <span className="tool-tile-icon">
+              <Icon size={24} aria-hidden="true" />
+            </span>
+            <ArrowRight
+              className="tool-tile-arrow"
+              size={16}
+              aria-hidden="true"
+            />
+            <span className="tool-tile-title">{title}</span>
           </a>
         ))}
       </nav>
     </section>
+  );
+}
+
+export function ToolList() {
+  return (
+    <HomeTileList
+      title="Tools"
+      items={tools.map(([key, title, Icon]) => [`#/tools/${key}`, title, Icon])}
+    />
   );
 }

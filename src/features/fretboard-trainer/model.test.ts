@@ -9,7 +9,7 @@ import {
   tuning,
 } from "../../shared/music";
 import { defaults, roundSchema, start, transition } from "./model";
-import { statistics } from "../progress/statistics";
+import { statistics } from "./statistics";
 describe("pitch classes", () => {
   it("orders standard tuning high to low and wraps at the octave", () => {
     expect(tuning).toEqual([4, 11, 7, 2, 9, 4]);

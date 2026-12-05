@@ -131,18 +131,13 @@ main {
 .brand {
   display: flex;
   align-items: center;
-  background: #101a16;
-  border-radius: 10px;
-  padding: 8px 10px;
+  gap: 10px;
+  font-weight: 750;
+  letter-spacing: -0.035em;
+  font-size: 1.2rem;
+  padding: 0 8px;
 }
-.brand img {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.mobile-brand {
-  display: none;
-}
+.brand span,
 .module-icon {
   display: grid;
   place-items: center;
@@ -463,6 +458,17 @@ main {
   z-index: 10;
   box-shadow: 0 0 0 100vmax #0007;
 }
+.confirm.trainer-progress {
+  width: min(94vw, 900px);
+  max-height: calc(100dvh - 16px);
+  overflow: auto;
+}
+.trainer-progress .page {
+  padding: 0;
+}
+.progress-close {
+  float: right;
+}
 .confirm h2 {
   margin-top: 0;
 }
@@ -690,13 +696,8 @@ dd {
     padding: 4px env(safe-area-inset-right) calc(4px + var(--safe-bottom))
       env(safe-area-inset-left);
   }
-  .sidebar-brand {
+  .brand {
     display: none;
-  }
-  .mobile-brand {
-    display: flex;
-    width: 164px;
-    margin: 12px auto 0;
   }
   .navigation nav {
     grid-auto-flow: column;

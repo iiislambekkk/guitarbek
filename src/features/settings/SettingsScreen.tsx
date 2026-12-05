@@ -9,12 +9,21 @@ import {
   native,
 } from "../../infrastructure/database";
 import { android } from "../../infrastructure/fullscreen";
+import {
+  connectCloud,
+  disconnectCloud,
+  runCloudSync,
+  useCloudSync,
+} from "../../infrastructure/cloud-sync";
 import type { Settings } from "../fretboard-trainer/model";
 
 export function SettingsScreen() {
   const { data, update, busy } = useStore();
   const input = useRef<HTMLInputElement>(null);
   const [message, setMessage] = useState("");
+  const cloud = useCloudSync();
+  const [workerUrl, setWorkerUrl] = useState("");
+  const [syncKey, setSyncKey] = useState("");
   if (!data) return null;
   const settings = data.settings;
   const change = (values: Partial<Settings>) =>
@@ -80,7 +89,6 @@ export function SettingsScreen() {
           >
             <option value="home">Home</option>
             <option value="tuner">Tuner</option>
-            <option value="progress">Progress</option>
             <option value="settings">Settings</option>
             {modules.map(({ id, title }) => (
               <option key={id} value={id}>
@@ -133,6 +141,57 @@ export function SettingsScreen() {
           }}
         />
         <p role="status">{message}</p>
+      </fieldset>
+      <fieldset disabled={busy || cloud.busy}>
+        <h2>Cloud sync</h2>
+        <p>Sync completed Fretboard Trainer rounds across your devices.</p>
+        {cloud.url ? (
+          <>
+            <p>{cloud.url}</p>
+            <div className="backup-actions">
+              <button className="secondary" onClick={() => void runCloudSync()}>
+                Sync now
+              </button>
+              <button className="secondary" onClick={disconnectCloud}>
+                Disconnect
+              </button>
+            </div>
+          </>
+        ) : (
+          <form
+            onSubmit={(event) => {
+              event.preventDefault();
+              connectCloud(workerUrl, syncKey);
+              if (useCloudSync.getState().url) setSyncKey("");
+            }}
+          >
+            <label className="setting-row">
+              Worker URL
+              <input
+                type="url"
+                value={workerUrl}
+                onChange={(event) => setWorkerUrl(event.target.value)}
+                required
+              />
+            </label>
+            <label className="setting-row">
+              Sync key
+              <input
+                type="password"
+                value={syncKey}
+                onChange={(event) => setSyncKey(event.target.value)}
+                autoComplete="off"
+                required
+              />
+            </label>
+            <button className="secondary" type="submit">
+              Connect
+            </button>
+          </form>
+        )}
+        <p role="status">
+          {cloud.busy ? "Syncing fretboard history…" : cloud.message}
+        </p>
       </fieldset>
     </section>
   );

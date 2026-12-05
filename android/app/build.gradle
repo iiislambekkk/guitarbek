@@ -2,6 +2,7 @@ apply plugin: 'com.android.application'
 
 def ciKeystore = System.getenv('GUITARBEK_KEYSTORE_PATH')
 def ciVersionCode = System.getenv('GUITARBEK_VERSION_CODE')
+def ciVersionName = System.getenv('GUITARBEK_VERSION_NAME')
 
 android {
     namespace "com.guitarbek.app"
@@ -11,7 +12,7 @@ android {
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode (ciVersionCode ? ciVersionCode.toInteger() : 1)
-        versionName "1.0"
+        versionName (ciVersionName ?: '1.0')
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

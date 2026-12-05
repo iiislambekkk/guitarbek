@@ -21,18 +21,27 @@ export const configSchema = z.object({
 export const settingsSchema = configSchema.extend({
   startupPage: z
     .enum(["home", "tuner", "progress", "settings", "fretboard"])
-    .default("home"),
+    .default("home")
+    .transform((page) => (page === "progress" ? "fretboard" : page)),
   theme: z.enum(["system", "light", "dark"]),
   haptics: z.boolean(),
   focused: z.boolean(),
   reduceMotion: z.boolean(),
   simpleDesign: z.boolean().default(false),
   playSelectedNote: z.boolean().default(false),
+  nameNoteAccidentals: z.boolean().default(false),
+  nameNoteMode: z.enum(["board", "text"]).default("board"),
+  noteFinderAccidentals: z.boolean().default(false),
+  noteFinderMode: z.enum(["board", "input"]).default("board"),
   trainerOrientation: z.enum(["landscape", "portrait"]).default("landscape"),
 });
 export type Settings = z.infer<typeof settingsSchema>;
 export const defaults: Settings = {
   trainerOrientation: "landscape",
+  nameNoteAccidentals: false,
+  nameNoteMode: "board",
+  noteFinderAccidentals: false,
+  noteFinderMode: "board",
   startupPage: "home",
   frets: 24,
   open: true,

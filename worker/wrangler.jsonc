@@ -1,0 +1,14 @@
+{
+  "$schema": "https://unpkg.com/wrangler/config-schema.json",
+  "name": "guitarbek-sync",
+  "main": "index.ts",
+  "compatibility_date": "2025-06-01",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "guitarbek-sync",
+      "database_id": "18a3a0ff-fe27-4434-bf70-798815329a39",
+      "migrations_dir": "migrations",
+    },
+  ],
+}

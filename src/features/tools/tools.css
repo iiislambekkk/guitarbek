@@ -41,7 +41,6 @@
   gap: 16px;
   min-width: 0;
 }
-.tool-nav,
 .tool-actions,
 .explorer-legend,
 .metro-beats {
@@ -52,9 +51,18 @@
 }
 .tool-nav {
   display: grid;
-  margin: 18px 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: clamp(8px, 2vw, 16px);
+  max-width: 590px;
+  margin: 14px 0;
 }
-.tool-nav a,
+.home-tools {
+  margin-top: 2rem;
+}
+.home-tools h2 {
+  font-size: 1.3rem;
+  font-weight: 700;
+}
 .tools-page button,
 .tool-upload {
   display: inline-flex;
@@ -70,13 +78,43 @@
   text-decoration: none;
 }
 .tool-nav a {
-  justify-content: flex-start;
-  min-height: 58px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto 1fr;
+  align-items: start;
+  gap: 6px;
+  aspect-ratio: 1;
+  min-width: 0;
+  padding: clamp(8px, 2.3vw, 19px);
+  border: 1px solid var(--line);
+  border-radius: clamp(12px, 2.5vw, 20px);
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
 }
-.tool-nav a svg:last-child {
-  margin-left: auto;
+.tool-tile-icon {
+  display: grid;
+  place-items: center;
+  width: clamp(32px, 7vw, 46px);
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--accent);
 }
-.tool-nav a:hover,
+.tool-tile-arrow {
+  color: var(--accent);
+}
+.tool-tile-title {
+  grid-column: 1 / -1;
+  align-self: end;
+  font-size: clamp(0.77rem, 2.8vw, 1rem);
+  line-height: 1.2;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.tool-nav a:hover {
+  border-color: var(--accent);
+}
 .tools-page button[aria-pressed="true"] {
   background: var(--soft);
   color: var(--accent);
@@ -174,8 +212,49 @@
   font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
-.metro > .metro-slider {
-  height: 24px;
+.tempo-wheel-track {
+  position: relative;
+  min-width: 0;
+}
+.tempo-wheel-track::after {
+  content: "";
+  position: absolute;
+  inset: 2px auto;
+  left: 50%;
+  width: 52px;
+  transform: translateX(-50%);
+  border: 1px solid var(--accent);
+  border-radius: 10px;
+  pointer-events: none;
+}
+.tempo-wheel {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  overscroll-behavior-x: contain;
+  background: var(--surface);
+  border-radius: 12px;
+}
+.tempo-wheel::before,
+.tempo-wheel::after {
+  content: "";
+  flex: 0 0 max(0px, calc(50% - 26px));
+}
+.tempo-wheel span {
+  display: grid;
+  place-items: center;
+  flex: 0 0 52px;
+  min-height: 44px;
+  scroll-snap-align: center;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+.tempo-wheel span[data-selected="true"] {
+  color: var(--accent);
+  background: var(--soft);
+  font-weight: 700;
 }
 .metro-tempo button {
   min-height: 44px;

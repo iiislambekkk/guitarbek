@@ -1,5 +1,21 @@
 import { expect, test } from "@playwright/test";
 
+test("moves the BPM wheel one beat at a time during playback", async ({
+  page,
+}) => {
+  await page.goto("/Guitarbek/#/tools/metronome");
+  await page.getByRole("button", { name: "Start", exact: true }).click();
+  const wheel = page.getByRole("spinbutton", { name: "BPM wheel" });
+  await wheel.hover();
+  await page.mouse.wheel(0, 120);
+  await expect(wheel).toHaveAttribute("aria-valuenow", "101");
+  await wheel.press("ArrowLeft");
+  await expect(wheel).toHaveAttribute("aria-valuenow", "100");
+  await expect(
+    page.getByRole("button", { name: "Stop", exact: true }),
+  ).toBeVisible();
+});
+
 test("fits all three BPM digits across viewport sizes", async ({ page }) => {
   await page.goto("/Guitarbek/#/tools/metronome");
   const bpm = page.getByRole("textbox", { name: "BPM", exact: true });
@@ -26,10 +42,17 @@ test("fits all three BPM digits across viewport sizes", async ({ page }) => {
   }
 });
 
-test("opens each tool on its own screen and returns to the list", async ({
+test("opens each tool on its own screen and returns to Home", async ({
   page,
 }) => {
   await page.goto("/Guitarbek/#/tools");
+  await expect(page).toHaveURL(/#\/home$/);
+  await expect(page.getByRole("heading", { name: "Practise" })).toBeVisible();
+  await expect(
+    page
+      .getByRole("navigation", { name: "Main navigation" })
+      .getByRole("link", { name: "Tools" }),
+  ).toHaveCount(0);
   for (const title of ["Metronome", "Audio Looper", "Fretboard Explorer"]) {
     await expect(page.getByRole("heading", { name: "Tools" })).toBeVisible();
     await page.getByRole("link", { name: title, exact: true }).click();
@@ -39,7 +62,8 @@ test("opens each tool on its own screen and returns to the list", async ({
     await expect(
       page.getByRole("navigation", { name: "Main navigation" }),
     ).toBeHidden();
-    await page.getByRole("link", { name: "Back to Tools" }).click();
+    await page.getByRole("link", { name: "Back to Home" }).click();
+    await expect(page).toHaveURL(/#\/home$/);
   }
 });
 
@@ -132,7 +156,7 @@ test("allows custom meter, held tempo buttons and browser fullscreen", async ({
   await expect
     .poll(() => page.evaluate(() => Boolean(document.fullscreenElement)))
     .toBe(true);
-  await page.getByRole("link", { name: "Back to Tools" }).click();
+  await page.getByRole("link", { name: "Back to Home" }).click();
   await expect
     .poll(() => page.evaluate(() => Boolean(document.fullscreenElement)))
     .toBe(false);

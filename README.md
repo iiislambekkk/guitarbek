@@ -28,12 +28,41 @@ The Playwright suite serves the production build at `/Guitarbek/` using a static
 - `src/features/fretboard-trainer` owns round state transitions and a reusable SVG fretboard with HTML interaction targets.
 - `src/app/modules.ts` registers training entry screens, metadata, and configuration. A future module can add its entry to the registry and extend the current result schema with its own module discriminator.
 - Zustand coordinates the current UI snapshot. Async repositories store the same revisioned state in Dexie/IndexedDB and native SQLite. Each write atomically commits the round, its attempts, and settings, with revision checks to reject stale writes from another browser tab.
-- `src/features/progress` derives statistics from saved history. Rates use finished rounds as the denominator, average success time uses successful rounds, and training time includes abandoned rounds. Durations measure wall-clock time from start to finish, including interruptions.
+- `src/features/fretboard-trainer/statistics.ts` derives statistics from saved history. Rates use finished rounds as the denominator, average success time uses successful rounds, and training time includes abandoned rounds. Durations measure wall-clock time from start to finish, including interruptions.
 - `android/` contains the Capacitor project and native bridge.
 
 The database saves each accepted interaction. An unfinished round resumes with the same source, selection, and checks. Changes to fret count or open strings abandon the current exercise and generate a new one. Web browsers require a user gesture to enter actual fullscreen, so the web focused preference starts with reduced interface chrome and the fullscreen button enters browser fullscreen.
 
 Settings exports a versioned JSON backup containing history and preferences. Import validates the data and preserves existing round IDs. Applying imported preferences requires explicit confirmation. Active exercises stay on the originating device. Android exports through the share sheet. Browser data belongs to its origin and browser profile, and clearing site data removes it.
+
+## Cloud sync
+
+From the repository root, sign into Cloudflare and create the D1 database:
+
+```sh
+pnpm dlx wrangler login
+pnpm dlx wrangler d1 create guitarbek-sync
+```
+
+Copy the returned database ID into `worker/wrangler.jsonc` in place of `REPLACE_WITH_DATABASE_ID`. Keep the binding name `DB`. Run the migration and deploy the Worker:
+
+```sh
+pnpm dlx wrangler d1 migrations apply guitarbek-sync --remote --config worker/wrangler.jsonc
+pnpm dlx wrangler deploy --config worker/wrangler.jsonc
+```
+
+Generate a 64-character key with Node, keep it in your password manager, and paste it into the Wrangler secret prompt:
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('hex'))"
+pnpm dlx wrangler secret put SYNC_KEY --config worker/wrangler.jsonc
+```
+
+Use the Worker URL printed by deploy (for example, `https://guitarbek-sync.YOUR-SUBDOMAIN.workers.dev`). Open **Settings → Cloud sync** in the updated web app and Android app, enter that URL and the same key, and select **Connect**. Verify the setup by finishing a Fretboard Trainer round on one device and selecting **Sync now** on the other after the first device has synced.
+
+The key grants read and write access to the shared history. Keep it out of source code, build variables, and shared links. Each device stores its connection settings locally so sync can resume after restart. To rotate the key, run `wrangler secret put` again and disconnect and reconnect each device with the new key.
+
+Guitarbek syncs finished Fretboard Trainer rounds on startup, once a minute while visible and online, and on return to the app or network. D1 stores one row per round ID. Active rounds, preferences, and the separate Training module's data stay on the device. If you used Google Drive sync before, start with a device that already has the old history locally or import a JSON backup before syncing.
 
 ## GitHub Pages
 
@@ -60,7 +89,7 @@ When switching from a previous APK signed with a different key, export training 
 
 ### Building the APK
 
-To build a debug APK on GitHub, open **Actions → Build Android APK → Run workflow**. Once the run finishes, download the **guitarbek-debug-apk** artifact and extract `app-debug.apk`. Successful runs on `main` also publish `guitarbek-debug.apk` as an asset on a new GitHub release. The URL ending in `/releases/latest/download/guitarbek-debug.apk` serves the latest published APK.
+To build an APK on GitHub, open **Actions → Build Android APK → Run workflow**. The APK uses Android version `1.0.<run number>` and a matching filename, such as `guitarbek-1.0.42.apk`. Successful runs on `main` publish it to GitHub Releases along with an identical copy named `guitarbek.apk` for the permanent URL ending in `/releases/latest/download/guitarbek.apk`.
 
 Install Android Studio with JDK 21 and Android SDK Platform 35. Configure the SDK through Android Studio or `ANDROID_HOME`. Use an up-to-date Android System WebView on the device. The installed app bundles its web assets and stores progress in native SQLite. A network connection may be needed for the first dependency and build downloads.
 

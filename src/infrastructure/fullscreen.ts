@@ -4,6 +4,11 @@ import { App } from "@capacitor/app";
 import { native } from "./database";
 
 export const android = Capacitor.getPlatform() === "android";
+export const isMobileBrowser = () =>
+  !android && window.matchMedia("(pointer: coarse)").matches;
+type LockableOrientation = ScreenOrientation & {
+  lock?: (orientation: "landscape") => Promise<void>;
+};
 type SafariDocument = Document & {
   webkitFullscreenElement?: Element;
   webkitExitFullscreen?: () => Promise<void> | void;
@@ -65,7 +70,11 @@ export function useFullscreen(training: boolean) {
         return;
       }
       if (location.hash.startsWith("#/tools/")) {
-        location.hash = "/tools";
+        location.hash = "/home";
+        return;
+      }
+      if (location.hash.startsWith("#/workbook/")) {
+        location.hash = "/workbook";
         return;
       }
       if (focused) {
@@ -79,7 +88,7 @@ export function useFullscreen(training: boolean) {
       void listener.then((l) => l.remove());
     };
   }, [focused]);
-  async function toggle() {
+  async function toggle(landscape = false) {
     setNotice("");
     try {
       if (android) {
@@ -96,6 +105,18 @@ export function useFullscreen(training: boolean) {
       else if (element.webkitRequestFullscreen)
         await element.webkitRequestFullscreen();
       else setNotice("Fullscreen is unavailable in this browser.");
+
+      if (
+        landscape &&
+        !focused &&
+        location.hash === "#/note-finder" &&
+        (doc.fullscreenElement || doc.webkitFullscreenElement)
+      ) {
+        // Some mobile browsers allow fullscreen but do not support locking.
+        await (screen.orientation as LockableOrientation | undefined)
+          ?.lock?.("landscape")
+          .catch(() => {});
+      }
     } catch {
       setNotice("Fullscreen request was declined.");
     }

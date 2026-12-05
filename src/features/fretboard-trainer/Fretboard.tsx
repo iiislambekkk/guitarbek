@@ -14,7 +14,7 @@ export function Fretboard({
   readOnly = false,
   busy = false,
 }: {
-  round: Round;
+  round: Pick<Round, "id" | "config" | "status" | "selected" | "expected"> & { source: number | null };
   settings: Settings;
   onToggle?: (key: number) => void;
   readOnly?: boolean;

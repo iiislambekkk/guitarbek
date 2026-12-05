@@ -1,4 +1,4 @@
-import type { Round } from "../fretboard-trainer/model";
+import type { Round } from "./model";
 export function statistics(history: Round[]) {
   const rounds = history
     .filter((r) => r.status === "completed" || r.status === "surrendered")

@@ -206,8 +206,8 @@ test.describe("mobile tuner", () => {
         return { x, y, width };
       }),
     );
-    expect(tabs).toHaveLength(5);
-    expect(tabs.map(({ width }) => width)).toEqual([78, 78, 78, 78, 78]);
+    expect(tabs).toHaveLength(4);
+    expect(tabs.map(({ width }) => width)).toEqual([97.5, 97.5, 97.5, 97.5]);
     expect(tabs.every(({ y }) => y === tabs[0].y)).toBe(true);
     await expect(nav.getByRole("link", { name: "Tuner" })).toHaveAttribute(
       "aria-current",
