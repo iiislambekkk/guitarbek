@@ -16,6 +16,7 @@ const toggles = [
 
 export function FretboardSettings({
   noteExercise,
+  noteSteps,
 }: {
   noteExercise?: {
     frets: number;
@@ -23,6 +24,10 @@ export function FretboardSettings({
     accidentals: boolean;
     setting: "noteFinderAccidentals" | "nameNoteAccidentals";
   };
+  noteSteps?: Pick<
+    Settings,
+    "frets" | "open" | "noteStepsDirection" | "noteStepsDistance"
+  >;
 } = {}) {
   const { data, busy, update } = useStore();
   const dialog = useRef<HTMLDialogElement>(null);
@@ -30,13 +35,16 @@ export function FretboardSettings({
   const backdropPressed = useRef(false);
   if (!data) return null;
   const { settings } = data;
-  const config = noteExercise ?? data.current?.config;
+  const config = noteExercise ?? noteSteps ?? data.current?.config;
   const pending =
     config &&
     (config.frets !== settings.frets ||
       config.open !== settings.open ||
       (noteExercise &&
-        noteExercise.accidentals !== settings[noteExercise.setting]));
+        noteExercise.accidentals !== settings[noteExercise.setting]) ||
+      (noteSteps &&
+        (noteSteps.noteStepsDirection !== settings.noteStepsDirection ||
+          noteSteps.noteStepsDistance !== settings.noteStepsDistance)));
   const change = (values: Partial<Settings>) =>
     void update((s) => ({ ...s, settings: { ...s.settings, ...values } }));
   function outside(event: { clientX: number; clientY: number }) {
@@ -122,6 +130,40 @@ export function FretboardSettings({
           </button>
         </header>
         <fieldset disabled={busy}>
+          {noteSteps && (
+            <>
+              <label className="setting-row">
+                Direction
+                <select
+                  value={settings.noteStepsDirection}
+                  onChange={(e) =>
+                    change({
+                      noteStepsDirection: e.target
+                        .value as Settings["noteStepsDirection"],
+                    })
+                  }
+                >
+                  <option value="mostly-down">Mostly down (75%)</option>
+                  <option value="mixed">Up and down (50/50)</option>
+                  <option value="down">Down only</option>
+                  <option value="up">Up only</option>
+                </select>
+              </label>
+              <label className="setting-row">
+                Maximum steps
+                <select
+                  value={settings.noteStepsDistance}
+                  onChange={(e) =>
+                    change({ noteStepsDistance: Number(e.target.value) })
+                  }
+                >
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((distance) => (
+                    <option key={distance}>{distance}</option>
+                  ))}
+                </select>
+              </label>
+            </>
+          )}
           {android && noteExercise?.setting !== "noteFinderAccidentals" && (
             <label className="setting-row">
               Screen orientation
@@ -177,9 +219,11 @@ export function FretboardSettings({
         </fieldset>
         {pending && (
           <p role="status">
-            {noteExercise
-              ? "Fret count, open strings and accidentals apply next round."
-              : "Fret count and open strings apply next round."}
+            {noteSteps
+              ? "Direction, distance, fret count and open strings apply next question."
+              : noteExercise
+                ? "Fret count, open strings and accidentals apply next round."
+                : "Fret count and open strings apply next round."}
           </p>
         )}
       </dialog>

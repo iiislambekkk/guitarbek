@@ -28,6 +28,7 @@ export const settingsSchema = configSchema.extend({
       "fretboard",
       "note-finder",
       "name-note",
+      "note-steps",
     ])
     .default("home")
     .transform((page) => (page === "progress" ? "fretboard" : page)),
@@ -39,6 +40,11 @@ export const settingsSchema = configSchema.extend({
   playSelectedNote: z.boolean().default(false),
   nameNoteAccidentals: z.boolean().default(false),
   nameNoteMode: z.enum(["board", "text"]).default("board"),
+  noteStepsMode: z.enum(["board", "text"]).default("board"),
+  noteStepsDirection: z
+    .enum(["mostly-down", "mixed", "down", "up"])
+    .default("mostly-down"),
+  noteStepsDistance: z.number().int().min(1).max(12).default(3),
   noteFinderAccidentals: z.boolean().default(false),
   noteFinderMode: z.enum(["board", "input"]).default("board"),
   trainerOrientation: z.enum(["landscape", "portrait"]).default("landscape"),
@@ -48,6 +54,9 @@ export const defaults: Settings = {
   trainerOrientation: "landscape",
   nameNoteAccidentals: false,
   nameNoteMode: "board",
+  noteStepsMode: "board",
+  noteStepsDirection: "mostly-down",
+  noteStepsDistance: 3,
   noteFinderAccidentals: false,
   noteFinderMode: "board",
   startupPage: "home",

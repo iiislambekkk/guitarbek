@@ -16,6 +16,7 @@ import { Fretboard } from "./Fretboard";
 import { FretboardSettings } from "./FretboardSettings";
 import { configSchema, type Settings } from "./model";
 import { naturals, notes } from "./note-names";
+import { stepQuestion } from "./note-steps";
 import { useTrainerOrientation } from "./trainer-hooks";
 import "./note-finder.css";
 import "./name-note.css";
@@ -40,27 +41,69 @@ export function NameNote({
   return data && <Quiz settings={data.settings} fullscreen={fullscreen} />;
 }
 
+export function NoteSteps({
+  fullscreen,
+}: {
+  fullscreen: ReturnType<typeof useFullscreen>;
+}) {
+  const { data } = useStore();
+  return (
+    data && <Quiz settings={data.settings} fullscreen={fullscreen} steps />
+  );
+}
+
 function Quiz({
   fullscreen,
   settings,
+  steps = false,
 }: {
   fullscreen: ReturnType<typeof useFullscreen>;
   settings: Settings;
+  steps?: boolean;
 }) {
   const { busy, update, data } = useStore();
+  const game = steps ? "note-steps" : "name-note";
+  const title = steps ? "Note Steps" : "Name the Note";
+  const mistakes = useRef(new Map<string, number>());
   const history =
-    data?.gameResults?.filter(({ game }) => game === "name-note") ?? [];
-  const [question, setQuestion] = useState(() => startQuestion(settings));
-  const [selection, setSelection] = useState(0);
+    data?.gameResults?.filter((result) => result.game === game) ?? [];
+  function nextQuestion(previous?: number) {
+    if (!steps) return { ...startQuestion(settings, previous), step: null };
+    const step = stepQuestion(settings, mistakes.current, previous);
+    return {
+      id: crypto.randomUUID(),
+      config: step.config,
+      source: step.source,
+      accidentals: true,
+      options: notes.map((_, pitch) => pitch),
+      step,
+    };
+  }
+  const [question, setQuestion] = useState(() => nextQuestion());
+  const [selection, setSelection] = useState(steps ? -1 : 0);
   const wheel = useRef<HTMLDivElement>(null);
   const [answer, setAnswer] = useState<number | null>(null);
   const [number, setNumber] = useState(1);
   const [score, setScore] = useState({ correct: 0, answered: 0 });
   const checked = answer !== null;
   const { string, fret } = coordinates(question.source);
-  const correct = pitchClass(question.source);
-  const mode = settings.nameNoteMode;
+  const step = question.step;
+  const correct = pitchClass(question.source + (step?.offset ?? 0));
+  const modeSetting = steps ? "noteStepsMode" : "nameNoteMode";
+  const mode = settings[modeSetting];
   const isCorrect = answer === correct;
+  const direction = (step?.offset ?? 0) < 0 ? "down" : "up";
+  const distance = Math.abs(step?.offset ?? 0);
+  const path =
+    step && checked
+      ? Array.from({ length: distance + 1 }, (_, index) => {
+          const spellings =
+            notes[
+              pitchClass(step.source + Math.sign(step.offset) * index)
+            ].split(" / ");
+          return direction === "down" ? spellings.at(-1) : spellings[0];
+        }).join(" → ")
+      : null;
   useTrainerOrientation(settings.trainerOrientation);
 
   function selectIndex(index: number) {
@@ -73,7 +116,7 @@ function Quiz({
   }
 
   return (
-    <section className="trainer name-note" aria-label="Name the Note">
+    <section className="trainer name-note" aria-label={title}>
       <header className="trainer-head">
         <a
           className="icon-button exit"
@@ -82,7 +125,7 @@ function Quiz({
         >
           <ArrowLeft size={20} />
         </a>
-        <span className="trainer-title">Name the Note</span>
+        <span className="trainer-title">{title}</span>
         {history.length > 0 && (
           <span title="All-time score">
             {history.filter(({ correct }) => correct).length}/{history.length}{" "}
@@ -90,13 +133,23 @@ function Quiz({
           </span>
         )}
         <div className="trainer-tools">
-          <FretboardSettings
-            noteExercise={{
-              ...question.config,
-              accidentals: question.accidentals,
-              setting: "nameNoteAccidentals",
-            }}
-          />
+          {step ? (
+            <FretboardSettings
+              noteSteps={{
+                ...step.config,
+                noteStepsDirection: step.direction,
+                noteStepsDistance: step.distance,
+              }}
+            />
+          ) : (
+            <FretboardSettings
+              noteExercise={{
+                ...question.config,
+                accidentals: question.accidentals,
+                setting: "nameNoteAccidentals",
+              }}
+            />
+          )}
           <button
             className="icon-button"
             aria-label={
@@ -111,7 +164,16 @@ function Quiz({
       <div className="name-note-form" data-mode={mode}>
         <div className="trainer-board name-note-stage">
           <div className="finder-prompt name-note-prompt">
-            <h1>Which note is this?</h1>
+            <h1>
+              {step ? (
+                <>
+                  From {notes[pitchClass(step.source)]}, go {direction}{" "}
+                  {distance} {distance === 1 ? "fret" : "frets"}
+                </>
+              ) : (
+                "Which note is this?"
+              )}
+            </h1>
             <fieldset
               className="finder-mode"
               aria-label="Question mode"
@@ -126,7 +188,7 @@ function Quiz({
                     onChange={() => {
                       void update((state) => ({
                         ...state,
-                        settings: { ...state.settings, nameNoteMode: option },
+                        settings: { ...state.settings, [modeSetting]: option },
                       }));
                     }}
                   />
@@ -143,6 +205,9 @@ function Quiz({
               ))}
             </fieldset>
           </div>
+          {step && (
+            <p className="finder-hint">Name the note on the same string.</p>
+          )}
           <div className="name-note-progress">
             <span>Question {number}</span>
             <span
@@ -175,59 +240,81 @@ function Quiz({
           )}
         </div>
         <footer className="name-note-controls">
-          <div className="name-note-picker">
+          {steps ? (
             <div
-              className="name-note-wheel"
-              key={question.id}
-              ref={wheel}
-              role="listbox"
+              className="note-steps-options"
+              role="group"
               aria-label="Choose a note"
-              aria-activedescendant={`note-option-${selection}`}
-              aria-disabled={checked}
-              tabIndex={0}
-              onScroll={(event) => {
-                if (checked) return;
-                const view = event.currentTarget;
-                const rowHeight =
-                  view.firstElementChild?.getBoundingClientRect().height ?? 1;
-                setSelection(
-                  Math.max(
-                    0,
-                    Math.min(
-                      question.options.length - 1,
-                      Math.round(view.scrollTop / rowHeight),
-                    ),
-                  ),
-                );
-              }}
-              onKeyDown={(event) => {
-                if (checked) return;
-                const next = {
-                  ArrowDown: selection + 1,
-                  ArrowUp: selection - 1,
-                  Home: 0,
-                  End: question.options.length - 1,
-                }[event.key];
-                if (next === undefined) return;
-                event.preventDefault();
-                selectIndex(next);
-              }}
             >
               {question.options.map((pitch, index) => (
-                <div
+                <button
                   key={pitch}
-                  id={`note-option-${index}`}
-                  role="option"
-                  aria-selected={selection === index}
-                  onClick={() => {
-                    if (!checked) selectIndex(index);
-                  }}
+                  type="button"
+                  className="secondary"
+                  aria-pressed={selection === index}
+                  disabled={checked}
+                  data-correct={(checked && pitch === correct) || undefined}
+                  onClick={() => setSelection(index)}
                 >
                   {notes[pitch]}
-                </div>
+                </button>
               ))}
             </div>
-          </div>
+          ) : (
+            <div className="name-note-picker">
+              <div
+                className="name-note-wheel"
+                key={question.id}
+                ref={wheel}
+                role="listbox"
+                aria-label="Choose a note"
+                aria-activedescendant={`note-option-${selection}`}
+                aria-disabled={checked}
+                tabIndex={0}
+                onScroll={(event) => {
+                  if (checked) return;
+                  const view = event.currentTarget;
+                  const rowHeight =
+                    view.firstElementChild?.getBoundingClientRect().height ?? 1;
+                  setSelection(
+                    Math.max(
+                      0,
+                      Math.min(
+                        question.options.length - 1,
+                        Math.round(view.scrollTop / rowHeight),
+                      ),
+                    ),
+                  );
+                }}
+                onKeyDown={(event) => {
+                  if (checked) return;
+                  const next = {
+                    ArrowDown: selection + 1,
+                    ArrowUp: selection - 1,
+                    Home: 0,
+                    End: question.options.length - 1,
+                  }[event.key];
+                  if (next === undefined) return;
+                  event.preventDefault();
+                  selectIndex(next);
+                }}
+              >
+                {question.options.map((pitch, index) => (
+                  <div
+                    key={pitch}
+                    id={`note-option-${index}`}
+                    role="option"
+                    aria-selected={selection === index}
+                    onClick={() => {
+                      if (!checked) selectIndex(index);
+                    }}
+                  >
+                    {notes[pitch]}
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
           <div
             className="name-note-result"
             role="status"
@@ -242,19 +329,31 @@ function Quiz({
                   : `Answer: ${notes[correct]}`
                 : "")}
           </div>
+          {path && (
+            <p className="note-steps-path" aria-label="Note sequence">
+              {path}
+            </p>
+          )}
           <div className="name-note-actions">
             {!checked && (
               <button
                 type="button"
                 className="primary"
-                disabled={busy}
+                disabled={busy || selection < 0}
                 onClick={() => {
                   const pitch = question.options[selection];
                   void recordGameResult({
                     id: question.id,
-                    game: "name-note",
+                    game,
                     correct: pitch === correct,
                   });
+                  if (step) {
+                    const count = mistakes.current.get(step.transition) ?? 0;
+                    mistakes.current.set(
+                      step.transition,
+                      Math.max(0, count + (pitch === correct ? -1 : 1)),
+                    );
+                  }
                   setAnswer(pitch);
                   setScore((previous) => ({
                     correct: previous.correct + Number(pitch === correct),
@@ -270,9 +369,9 @@ function Quiz({
               className={checked ? "primary" : "secondary"}
               disabled={busy}
               onClick={() => {
-                setQuestion(startQuestion(settings, question.source));
+                setQuestion(nextQuestion(question.source));
                 setNumber((value) => value + 1);
-                setSelection(0);
+                setSelection(steps ? -1 : 0);
                 setAnswer(null);
               }}
             >

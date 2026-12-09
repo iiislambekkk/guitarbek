@@ -1,0 +1,89 @@
+.melody {
+  max-width: 720px;
+  margin-inline: auto;
+}
+
+.melody .tool-controls {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.melody .melody-primary:not(:disabled) {
+  background: var(--soft);
+  color: var(--accent);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.melody-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.melody .melody-slot {
+  position: relative;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  min-height: 62px;
+  padding: 6px 2px 16px;
+}
+
+.melody-slot small {
+  color: var(--muted);
+}
+
+.melody-slot span {
+  position: absolute;
+  bottom: 0;
+  right: 4px;
+}
+
+.melody .melody-note {
+  min-height: 48px;
+  padding-inline: 2px;
+  font-weight: 700;
+}
+
+.melody [role="status"]:empty {
+  display: none;
+}
+
+.melody-history-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.melody-history-list li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.melody-history-list li > div {
+  display: grid;
+  gap: 4px;
+}
+
+.melody-history-list time {
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+
+@media (max-width: 540px) {
+  .melody .tool-controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .melody .tool-controls > button {
+    grid-column: 1 / -1;
+  }
+
+  .melody-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

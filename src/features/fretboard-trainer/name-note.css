@@ -197,3 +197,39 @@
   outline-offset: 3px;
   border-radius: 8px;
 }
+
+.note-steps-options {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.note-steps-options button {
+  justify-content: center;
+  padding-inline: 2px;
+  font-size: clamp(0.7rem, 1.2vw, 0.95rem);
+  white-space: nowrap;
+}
+
+.note-steps-options button[aria-pressed="true"],
+.note-steps-options button[data-correct="true"] {
+  border-color: var(--accent);
+  color: var(--accent);
+  font-weight: 750;
+}
+
+.note-steps-options button[data-correct="true"] {
+  opacity: 1;
+}
+
+.note-steps-path {
+  margin: 0;
+  text-align: center;
+  color: var(--muted);
+}
+
+@media (max-width: 549px), (max-width: 779px) and (orientation: portrait) {
+  .note-steps-options {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

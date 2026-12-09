@@ -5,6 +5,7 @@ import {
   Guitar,
   Maximize,
   Minimize,
+  Music2,
   Settings2,
   Timer,
 } from "lucide-react";
@@ -13,12 +14,14 @@ import type { LucideIcon } from "lucide-react";
 import { Metronome } from "./Metronome";
 import { Looper } from "./Looper";
 import { Explorer } from "./Explorer";
+import { Melody } from "./Melody";
 import "./tools.css";
 
 const tools = [
   ["metronome", "Metronome", Timer, null],
   ["looper", "Audio Looper", AudioLines, Looper],
   ["explorer", "Fretboard Explorer", Guitar, Explorer],
+  ["melody", "Melody by Ear", Music2, Melody],
 ] as const;
 
 export const isToolRoute = (id: string | undefined) =>

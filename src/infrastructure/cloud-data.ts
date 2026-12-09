@@ -61,7 +61,7 @@ export const practiceDataSchema = z.object({
 });
 export const gameResultSchema = z.object({
   id: z.uuid(),
-  game: z.enum(["name-note", "note-finder", "workbook-practice"]),
+  game: z.enum(["name-note", "note-finder", "workbook-practice", "note-steps"]),
   correct: z.boolean(),
 });
 export type GameResult = z.infer<typeof gameResultSchema>;
