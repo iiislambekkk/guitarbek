@@ -5,7 +5,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { Pause, Play, Volume2, VolumeX, X } from "lucide-react";
+import { Pause, Play, Star, Volume2, VolumeX, X } from "lucide-react";
 import { readMetronome, saveMetronome } from "../../app/store";
 import { metronomeSyncEvent } from "../../infrastructure/app-sync-data";
 import { createMetronomeAudio, type MetronomeAudio } from "./metronome-audio";
@@ -78,11 +78,18 @@ export function Metronome({
   const [pulse, setPulse] = useState<Cursor>();
   const [error, setError] = useState("");
   const [draft, setDraft] = useState<string>();
-  const [sheet, setSheet] = useState<"Sound" | "Mixed meter" | "Presets">(
-    "Sound",
-  );
+  const [sheet, setSheet] = useState<
+    "Sound" | "Mixed meter" | "Presets" | "Favorites"
+  >("Sound");
   const [selected, setSelected] = useState("");
   const [name, setName] = useState("");
+  const [songTitles, setSongTitles] = useState("");
+  const [songEdit, setSongEdit] = useState<{
+    bpm: number;
+    song: string;
+    name: string;
+    tempo: string;
+  }>();
   const [editable, setEditable] = useState(0);
   const [customSubdivisions, setCustomSubdivisions] = useState(
     config.subdivisions > 8,
@@ -201,8 +208,53 @@ export function Metronome({
     dialog.current?.showModal();
   }
 
+  function updateFavorite(
+    bpm: number,
+    song: string,
+    update?: { name: string; bpm: number },
+  ) {
+    const currentData = latest.current;
+    const matches = (item: MetronomeData["presets"][number]) =>
+      item.config.bpm === bpm && item.name === song;
+    const selectedPreset = currentData.presets.find(
+      (item) => item.id === selected,
+    );
+    if (selectedPreset && matches(selectedPreset)) {
+      if (!update) setSelected("");
+      setName(update?.name ?? "");
+    }
+    save({
+      ...currentData,
+      presets: !update
+        ? currentData.presets.filter((item) => !matches(item))
+        : currentData.presets.map((item) =>
+            matches(item)
+              ? {
+                  ...item,
+                  name: update.name,
+                  config: { ...item.config, bpm: update.bpm },
+                }
+              : item,
+          ),
+    });
+    setSongEdit(undefined);
+  }
+
   const preset = data.presets.find(({ id }) => id === selected);
   const title = name.trim();
+  const songs = songTitles
+    .split(/\r?\n/)
+    .map((song) => song.trim())
+    .filter(Boolean);
+  const favorites = new Map<number, Set<string>>();
+  if (sheet === "Favorites") {
+    for (const item of data.presets) {
+      const bpm = item.config.bpm;
+      const titles = favorites.get(bpm) ?? new Set<string>();
+      titles.add(item.name);
+      favorites.set(bpm, titles);
+    }
+  }
   const currentSignature = `${current.beats}/${current.unit}`;
   return (
     <>
@@ -372,6 +424,13 @@ export function Metronome({
           <span>{config.volume.master}%</span>
         </label>
         <div className="metro-actions tool-actions">
+          <button
+            className="metro-favorites-button"
+            onClick={() => open("Favorites")}
+          >
+            <Star size={17} aria-hidden="true" />
+            Favorites
+          </button>
           <button aria-label="Tap Tempo" onClick={tap}>
             TAP
           </button>
@@ -389,6 +448,7 @@ export function Metronome({
           className="metro-dialog"
           ref={dialog}
           aria-labelledby="metro-dialog-title"
+          onClose={() => setSongEdit(undefined)}
         >
           <header className="metro-dialog-head">
             <h2 id="metro-dialog-title">{sheet}</h2>
@@ -400,15 +460,17 @@ export function Metronome({
             </button>
           </header>
           <div className="tool-actions metro-settings-nav">
-            {(["Sound", "Mixed meter", "Presets"] as const).map((panel) => (
-              <button
-                key={panel}
-                aria-pressed={sheet === panel}
-                onClick={() => setSheet(panel)}
-              >
-                {panel}
-              </button>
-            ))}
+            {(["Sound", "Mixed meter", "Presets", "Favorites"] as const).map(
+              (panel) => (
+                <button
+                  key={panel}
+                  aria-pressed={sheet === panel}
+                  onClick={() => setSheet(panel)}
+                >
+                  {panel}
+                </button>
+              ),
+            )}
           </div>
           <fieldset className="metro-dialog-controls">
             {sheet === "Sound" && (
@@ -611,6 +673,165 @@ export function Metronome({
                 >
                   Add meter
                 </button>
+              </>
+            )}
+            {sheet === "Favorites" && (
+              <>
+                <form
+                  className="metro-favorites"
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    const currentData = latest.current;
+                    const saved = favorites.get(currentData.last.bpm);
+                    const additions = [...new Set(songs)]
+                      .filter((song) => !saved?.has(song))
+                      .map((song) => ({
+                        id: crypto.randomUUID(),
+                        name: song,
+                        config: currentData.last,
+                      }));
+                    if (additions.length) {
+                      save({
+                        ...currentData,
+                        presets: [...currentData.presets, ...additions],
+                      });
+                    }
+                    setSongTitles("");
+                  }}
+                >
+                  <label>
+                    Song titles (one per line)
+                    <textarea
+                      rows={3}
+                      value={songTitles}
+                      onChange={(event) => setSongTitles(event.target.value)}
+                    />
+                  </label>
+                  <button disabled={!songs.length}>
+                    Save at {config.bpm} BPM
+                  </button>
+                </form>
+                {[...favorites]
+                  .sort(([a], [b]) => a - b)
+                  .map(([bpm, titles]) => (
+                    <section className="metro-favorite" key={bpm}>
+                      <button
+                        onClick={() => {
+                          tempo(bpm);
+                          dialog.current?.close();
+                        }}
+                      >
+                        {bpm} BPM
+                      </button>
+                      <ul>
+                        {[...titles].map((song) => {
+                          const edit =
+                            songEdit?.bpm === bpm && songEdit.song === song
+                              ? songEdit
+                              : undefined;
+                          const newName = edit?.name.trim() ?? "";
+                          const newBpm = Number(edit?.tempo);
+                          const validBpm =
+                            Number.isInteger(newBpm) &&
+                            newBpm === clampBpm(newBpm);
+                          const duplicate =
+                            (newName !== song || newBpm !== bpm) &&
+                            favorites.get(newBpm)?.has(newName);
+                          const canSave = newName && validBpm && !duplicate;
+                          return (
+                            <li key={song}>
+                              {edit ? (
+                                <form
+                                  className="tool-actions"
+                                  onSubmit={(event) => {
+                                    event.preventDefault();
+                                    if (canSave)
+                                      updateFavorite(bpm, song, {
+                                        name: newName,
+                                        bpm: newBpm,
+                                      });
+                                  }}
+                                >
+                                  <input
+                                    autoFocus
+                                    aria-label="Song title"
+                                    value={edit.name}
+                                    onChange={(event) =>
+                                      setSongEdit({
+                                        ...edit,
+                                        name: event.target.value,
+                                      })
+                                    }
+                                  />
+                                  <label>
+                                    Song BPM
+                                    <input
+                                      type="number"
+                                      min={20}
+                                      max={400}
+                                      required
+                                      value={edit.tempo}
+                                      onChange={(event) =>
+                                        setSongEdit({
+                                          ...edit,
+                                          tempo: event.target.value,
+                                        })
+                                      }
+                                    />
+                                  </label>
+                                  <button disabled={!canSave}>Save</button>
+                                  <button
+                                    type="button"
+                                    onClick={() => setSongEdit(undefined)}
+                                  >
+                                    Cancel
+                                  </button>
+                                  {duplicate && (
+                                    <small>
+                                      This song is already saved at {newBpm}{" "}
+                                      BPM.
+                                    </small>
+                                  )}
+                                </form>
+                              ) : (
+                                <>
+                                  <span>{song}</span>
+                                  <div className="tool-actions">
+                                    <button
+                                      aria-label={`Edit ${song}`}
+                                      onClick={() =>
+                                        setSongEdit({
+                                          bpm,
+                                          song,
+                                          name: song,
+                                          tempo: String(bpm),
+                                        })
+                                      }
+                                    >
+                                      Edit
+                                    </button>
+                                    <button
+                                      aria-label={`Delete ${song}`}
+                                      onClick={() => {
+                                        if (
+                                          window.confirm(
+                                            `Delete “${song}” from ${bpm} BPM?`,
+                                          )
+                                        )
+                                          updateFavorite(bpm, song);
+                                      }}
+                                    >
+                                      Delete
+                                    </button>
+                                  </div>
+                                </>
+                              )}
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </section>
+                  ))}
               </>
             )}
             {sheet === "Presets" && (

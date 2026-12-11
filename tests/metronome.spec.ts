@@ -1,5 +1,53 @@
 import { expect, test } from "@playwright/test";
 
+test("saves multiple songs under one favorite BPM and restores the tempo", async ({
+  page,
+}) => {
+  await page.goto("/Guitarbek/#/tools/metronome");
+  const bpm = page.getByRole("textbox", { name: "BPM", exact: true });
+  const favorites = page.getByRole("button", {
+    name: "Favorites",
+    exact: true,
+  });
+  await bpm.fill("128");
+  await favorites.click();
+  const dialog = page.getByRole("dialog");
+  const titles = dialog.getByLabel("Song titles (one per line)");
+  await titles.fill("First song\nSecond song");
+  await dialog.getByRole("button", { name: "Save at 128 BPM" }).click();
+  await titles.fill("Second song\nThird song");
+  await dialog.getByRole("button", { name: "Save at 128 BPM" }).click();
+  await dialog.getByRole("button", { name: "Close settings" }).click();
+  await bpm.fill("90");
+  await page.reload();
+  await expect(bpm).toHaveValue("90");
+  await favorites.click();
+  await expect(dialog.getByRole("listitem").locator("span")).toHaveText([
+    "First song",
+    "Second song",
+    "Third song",
+  ]);
+  await dialog.getByRole("button", { name: "Edit First song" }).click();
+  await dialog
+    .getByRole("textbox", { name: "Song title", exact: true })
+    .fill("Renamed song");
+  await dialog.getByRole("spinbutton", { name: "Song BPM" }).fill("140");
+  await dialog.getByRole("button", { name: "Save", exact: true }).click();
+  page.once("dialog", (confirmation) => confirmation.accept());
+  await dialog.getByRole("button", { name: "Delete Second song" }).click();
+  await expect(dialog.getByRole("listitem").locator("span")).toHaveText([
+    "Third song",
+    "Renamed song",
+  ]);
+  const newGroup = dialog.locator("section").filter({
+    has: page.getByRole("button", { name: "140 BPM", exact: true }),
+  });
+  await expect(newGroup.getByRole("listitem")).toContainText("Renamed song");
+  await newGroup.getByRole("button", { name: "140 BPM", exact: true }).click();
+  await expect(dialog).toBeHidden();
+  await expect(bpm).toHaveValue("140");
+});
+
 test("moves the BPM wheel one beat at a time during playback", async ({
   page,
 }) => {

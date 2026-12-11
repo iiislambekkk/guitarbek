@@ -318,6 +318,44 @@
 .metro-actions > .tool-primary {
   flex: 1.7;
 }
+.metro-actions > .metro-favorites-button {
+  font-size: 0.85rem;
+}
+.metro-favorites,
+.metro-favorites label {
+  display: grid;
+  gap: 8px;
+}
+.metro-favorites textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  resize: vertical;
+}
+.metro-favorites button {
+  justify-self: start;
+}
+.metro-favorite {
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--line);
+}
+.metro-favorite ul {
+  margin-block: 8px 0;
+  padding-inline-start: 24px;
+  list-style: disc;
+  overflow-wrap: anywhere;
+}
+.metro-favorite li {
+  margin-block: 8px;
+}
+.metro-favorite li input {
+  min-width: 0;
+  max-width: 100%;
+}
 .metro-settings-nav {
   margin-bottom: 12px;
 }
